@@ -1,0 +1,60 @@
+<section class="container">
+  <div class="row">
+    <div class="col-12 text-center">
+      <h2>Driver Deposit Report for Batch Transfers</h2>
+      <p class="lead">Links the payments a driver collects to the batch transfer of the route, checks the cash and the deposit, and prints a deposit report and a document register.</p>
+      <img src="banner.png" alt="Driver Deposit Report" class="img-fluid" style="max-width:560px"/>
+    </div>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <h3>What it does</h3>
+  <ul>
+    <li><b>Payments per route.</b> The Register Payment window gets a Collection Type (Cash, Check or Money Order), a Check / Money Order number and a Batch Transfer. Cash is set by default on a cash journal. The same fields are on the payment form, where they stay editable after posting, and in the payment list, with a search and a group by on the batch transfer and the collection type.</li>
+    <li><b>Deposit List tab on the batch transfer.</b> Per delivery: the sales order total (ordered quantities), the invoice total (posted invoices minus credit notes, delivered quantities), the amount paid on this route, the payment types and memos. A payment that covers several invoices is split in proportion to the invoice totals. Below, the payments collected on the route, including payments of older invoices.</li>
+    <li><b>Cash and deposit check.</b> Bills and coins counted, cash collected, cash payments registered (orange when it differs from the cash collected), checks, money orders, calculated deposit, actual deposit counted by the funds checker, and the variance (red when it is not zero).</li>
+    <li><b>Deposit Report (PDF).</b> Barcode of the batch, company, route, warehouse, vehicle, driver and date; cash with bills and coins; checks and money orders one by one with customer and number; payments on account with the invoices each payment paid; deliveries with ordered, invoiced and paid amounts; calculated deposit, actual deposit and variance; open receivable balance of each customer of the route at the end of the route date; signature lines for the driver and the funds checker.</li>
+    <li><b>Document Register (PDF).</b> Per customer in delivery order: payments with code (CA, CH, MO) and number, invoices with delivery time and terms (Cash or Charge), voided invoices, differences between paid and invoiced amounts, invoices paid on account; check-out and check-in times; totals per document type.</li>
+    <li><b>Access.</b> The tab, the print button and both reports are for users with invoicing rights. The deposit fields carry the same group, so a warehouse-only user cannot read or change them.</li>
+  </ul>
+</section>
+
+<section class="container mt-5">
+  <h3>How it works</h3>
+  <ol>
+    <li>Group the deliveries of a route in a batch transfer, with the driver as responsible and the vehicle (Stock Transport).</li>
+    <li>When a customer pays the driver, register the payment from the invoice: choose the journal, the collection type, the check or money order number and the batch transfer.</li>
+    <li>When the driver checks in, open the batch transfer, tab Deposit List. Enter the bills and coins counted and the actual deposit. The variance shows at once.</li>
+    <li>Print the Deposit Report or the Document Register from the batch transfer.</li>
+  </ol>
+  <div class="row mt-3">
+    <div class="col-12 mb-4"><img src="screenshot_deposit_list.png" alt="Deposit List tab" class="img-fluid border"/></div>
+    <div class="col-12 mb-4"><img src="screenshot_register_payment.png" alt="Register Payment with collection type" class="img-fluid border"/></div>
+    <div class="col-12 mb-4"><img src="screenshot_payments.png" alt="Payments with collection type and batch transfer" class="img-fluid border"/></div>
+    <div class="col-12 mb-4"><img src="screenshot_deposit_report.png" alt="Deposit Report" class="img-fluid border"/></div>
+    <div class="col-12 mb-4"><img src="screenshot_document_register.png" alt="Document Register" class="img-fluid border"/></div>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <h3>Requirements</h3>
+  <ul>
+    <li>Odoo 20 with Sales, Inventory, Invoicing and Stock Transport (modules <i>sale_stock</i> and <i>stock_fleet</i>). No Enterprise app is needed.</li>
+  </ul>
+</section>
+
+<section class="container mt-5">
+  <h3>Limits</h3>
+  <ul>
+    <li>Only payments linked to the batch transfer count in its deposit.</li>
+    <li>Times on the reports are printed in the time zone of the warehouse address, or else of the company address.</li>
+    <li>The reports print the company address, not the warehouse address.</li>
+    <li>Amounts are in the company currency.</li>
+  </ul>
+</section>
+
+<section class="container mt-5 mb-5">
+  <h3>Support</h3>
+  <p>Questions and bug reports: nko@odoo.com.</p>
+</section>

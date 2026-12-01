@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.planning_route_history</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="planning.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <setting name="allow_geolocation_setting" position="inside">
+                <field name="map_box_token" invisible="1"/>
+                <div class="text-muted mt8" invisible="map_box_token">
+                    Route History draws straight lines between stops and positions. Road routes need a
+                    Mapbox token: Settings > General Settings > Integrations > Mapbox.
+                </div>
+            </setting>
+        </field>
+    </record>
+
+</odoo>

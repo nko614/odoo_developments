@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Printer-style layout: monospace, capitals, amounts without currency symbol, like route
+         reports printed on dot-matrix printers. -->
+    <record id="paperformat_route_report" model="report.paperformat">
+        <field name="name">US Letter, route reports</field>
+        <field name="format">Letter</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">8</field>
+        <field name="margin_bottom">8</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <template id="route_report_style">
+        <style>
+            .o_route_report { font-family: "DejaVu Sans Mono", monospace; font-size: 11pt; line-height: 1.45; color: #000; }
+            .o_route_report table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0; }
+            .o_route_report table, .o_route_report tbody, .o_route_report tr, .o_route_report td { border: 0 !important; box-shadow: none !important; }
+            .o_route_report td { padding: 0; vertical-align: top; white-space: nowrap; overflow: hidden; }
+            .o_route_report .r { text-align: right; }
+            .o_route_report .u { text-transform: uppercase; }
+            .o_route_report .gap { margin-top: 1em; }
+            .o_route_report .keep { page-break-inside: avoid; }
+            .o_route_report .title { font-weight: bold; font-size: 16pt; letter-spacing: 0.1em; text-align: center; margin: 0.6em 0 0.3em 0; }
+            .o_route_report .rule { border-top: 1px solid #000; margin: 0.2em 0 0.4em 0; }
+            .o_route_report .dashed { border-top: 1.5px dashed #000; width: 48%; margin: 0.4em 0; }
+        </style>
+    </template>
+
+    <!-- Barcode, print time, company, route, plant, document, vehicle, route date, driver -->
+    <template id="route_report_header">
+        <div style="width: 44%; margin-left: 10%; text-align: center;">
+            <img t-att-src="doc._get_barcode_src()" style="width: 100%;" alt="Barcode"/>
+            <div t-out="doc.name"/>
+        </div>
+        <div class="r" style="margin-top: 0.8em;" t-out="doc._to_report_tz().strftime('%-m/%-d/%Y %-I:%M:%S %p')"/>
+        <div class="u" style="text-align: center; margin: 0.8em 0 1.2em 0;">
+            <div t-out="doc.company_id.name"/>
+            <div t-out="doc.company_id.street"/>
+            <div><t t-out="doc.company_id.zip"/> <t t-out="doc.company_id.city"/></div>
+        </div>
+        <table>
+            <colgroup><col style="width: 30%;"/><col style="width: 21%;"/><col/></colgroup>
+            <tr>
+                <td>Route: <t t-out="doc.description or doc.name"/></td>
+                <td>Plant: <t t-out="doc.picking_type_id.warehouse_id.code"/></td>
+                <td><t t-out="document_label"/>: <t t-out="doc.name"/></td>
+            </tr>
+            <tr>
+                <td colspan="2" style="padding-top: 0.8em;">Vehicle: <t t-out="doc.vehicle_id.license_plate or doc.vehicle_id.name"/></td>
+                <td style="padding-top: 0.8em;">Date: <t t-out="doc._to_report_tz(doc.scheduled_date).strftime('%-m/%-d/%Y')"/></td>
+            </tr>
+            <tr><td colspan="3">Driver: <t t-out="doc.user_id.name"/></td></tr>
+        </table>
+    </template>
+
+    <!-- Deposit Report grid: label or account #, name, detail amount ends at 85% -->
+    <template id="deposit_cols">
+        <colgroup><col style="width: 27%;"/><col style="width: 21%;"/><col style="width: 37%;"/><col/></colgroup>
+    </template>
+
+    <template id="report_deposit">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="values" t-value="doc._get_deposit_report_values()"/>
+                <t t-call="web.basic_layout">
+                    <t t-call="stock_batch_deposit.route_report_style"/>
+                    <div class="page o_route_report">
+                        <t t-call="stock_batch_deposit.route_report_header" document_label="'Document'"/>
+                        <div class="title">Deposit Report <t t-out="doc.name"/></div>
+                        <div class="rule"/>
+                        <table class="keep">
+                            <t t-call="stock_batch_deposit.deposit_cols"/>
+                            <tr><td>DSD CASH COLLECTED</td><td class="r" t-out="'%.2f' % doc.cash_collected"/></tr>
+                            <tr><td/><td>DSD BILLS</td><td class="r" t-out="'%.2f' % doc.bills_collected"/></tr>
+                            <tr><td/><td>DSD COINS</td><td class="r" t-out="'%.2f' % doc.coins_collected"/></tr>
+                            <tr><td/><td style="overflow: visible;">CASH PAYMENTS REGISTERED</td><td class="r" t-out="'%.2f' % doc.cash_payments_registered"/></tr>
+                        </table>
+                        <t t-foreach="[('check', 'DSD CHECKS COLLECTED', doc.checks_collected), ('money_order', 'MONEY ORDERS COLLECTED', doc.money_orders_collected)]" t-as="section">
+                            <table class="gap keep">
+                                <t t-call="stock_batch_deposit.deposit_cols"/>
+                                <tr><td style="overflow: visible;" t-out="section[1]"/><td class="r" t-out="'%.2f' % section[2]"/></tr>
+                            </table>
+                            <table t-foreach="values['payments'][section[0]]" t-as="payment" class="keep">
+                                <t t-call="stock_batch_deposit.deposit_cols"/>
+                                <tr><td t-out="payment.partner_id.ref"/><td colspan="2" class="u" t-out="payment.partner_id.name[:20]"/></tr>
+                                <tr>
+                                    <td/>
+                                    <td t-out="payment.collection_number or '00'"/>
+                                    <td class="r" t-out="'%.2f' % payment.amount_company_currency_signed"/>
+                                </tr>
+                            </table>
+                        </t>
+                        <!-- Payments on account: what each payment paid, from the reconciliation -->
+                        <t t-if="values['poa_payments']">
+                            <table class="gap"><tr><td>PAYMENTS ON ACCOUNT</td></tr></table>
+                            <table t-foreach="values['poa_payments']" t-as="poa" class="keep">
+                                <t t-call="stock_batch_deposit.deposit_cols"/>
+                                <t t-set="payment" t-value="poa[0]"/>
+                                <tr><td t-out="payment.partner_id.ref"/><td colspan="2" class="u" t-out="payment.partner_id.name[:20]"/></tr>
+                                <tr>
+                                    <td t-out="payment.name"/>
+                                    <td class="u"><span t-field="payment.collection_type"/> <t t-out="payment.collection_number"/></td>
+                                    <td class="r" t-out="'%.2f' % payment.amount_company_currency_signed"/>
+                                </tr>
+                                <tr t-foreach="poa[1].items()" t-as="paid">
+                                    <td style="padding-left: 2ch;" t-out="paid[0].name"/>
+                                    <td t-out="'TODAY' if paid[0] in values['route_invoices'] else 'POA'"/>
+                                    <td class="r" t-out="'%.2f' % paid[1]"/>
+                                </tr>
+                            </table>
+                        </t>
+                        <table class="gap">
+                            <colgroup><col style="width: 20%;"/><col style="width: 26%;"/><col style="width: 13%;"/><col style="width: 13%;"/><col style="width: 13%;"/><col/></colgroup>
+                            <tr><td colspan="5">DELIVERIES</td></tr>
+                            <tr><td>DELIVERY</td><td>CUSTOMER</td><td class="r">ORDERED</td><td class="r">INVOICED</td><td class="r">PAID</td></tr>
+                            <tr t-foreach="doc.picking_ids" t-as="picking">
+                                <td t-out="picking.name"/>
+                                <td class="u" t-out="picking.partner_id.name[:20]"/>
+                                <td class="r" t-out="'%.2f' % picking.deposit_order_amount"/>
+                                <td class="r" t-out="'%.2f' % picking.deposit_invoice_amount"/>
+                                <td class="r" t-out="'%.2f' % picking.deposit_payment_amount"/>
+                            </tr>
+                            <tr>
+                                <td colspan="2">TOTAL</td>
+                                <td class="r" t-out="'%.2f' % sum(doc.picking_ids.mapped('deposit_order_amount'))"/>
+                                <td class="r" t-out="'%.2f' % sum(doc.picking_ids.mapped('deposit_invoice_amount'))"/>
+                                <td class="r" t-out="'%.2f' % sum(doc.picking_ids.mapped('deposit_payment_amount'))"/>
+                            </tr>
+                        </table>
+                        <table class="gap keep">
+                            <t t-call="stock_batch_deposit.deposit_cols"/>
+                            <tr><td colspan="3">OPEN AR BALANCE AS OF <t t-out="values['route_date'].strftime('%-m/%-d/%Y')"/></td></tr>
+                            <tr t-foreach="values['ar_balances']" t-as="balance">
+                                <td t-out="balance[0].ref"/>
+                                <td class="u" style="overflow: visible;" t-out="balance[0].name[:20]"/>
+                                <td class="r" t-out="'%.2f' % balance[1]"/>
+                            </tr>
+                        </table>
+                        <!-- Totals and signatures stay on one page -->
+                        <div class="keep" style="margin-top: 1em;">
+                            <div class="dashed"/>
+                            <table>
+                                <colgroup><col style="width: 27%;"/><col style="width: 21%;"/><col/></colgroup>
+                                <tr><td>CALCULATED DEPOSIT</td><td class="r" t-out="'%.2f' % doc.calculated_deposit"/></tr>
+                                <tr><td style="padding-top: 0.9em;">ACTUAL DEPOSIT</td><td class="r" style="padding-top: 0.9em;" t-out="'%.2f' % doc.actual_deposit"/></tr>
+                                <tr><td style="padding-top: 0.9em;">VARIANCE</td><td class="r" style="padding-top: 0.9em;" t-out="'%.2f' % doc.deposit_variance"/></tr>
+                            </table>
+                            <div class="dashed"/>
+                            <table style="margin-top: 6em;">
+                                <colgroup><col style="width: 27%;"/><col style="width: 30%;"/><col/></colgroup>
+                                <tr>
+                                    <td><div style="border-top: 1px solid #000; width: 85%; padding-top: 0.2em;">DRIVER</div></td>
+                                    <td><div style="border-top: 1px solid #000; width: 85%; padding-top: 0.2em;">FUNDS CHECKER</div></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Document Register grid: document #, time, type, terms, ref, POD/DS, amount ends at 85% -->
+    <template id="register_cols">
+        <colgroup><col style="width: 21%;"/><col style="width: 11%;"/><col style="width: 16%;"/><col style="width: 8%;"/><col style="width: 8%;"/><col style="width: 8%;"/><col style="width: 13%;"/><col/></colgroup>
+    </template>
+
+    <template id="report_document_register">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="values" t-value="doc._get_document_register_values()"/>
+                <t t-call="web.basic_layout">
+                    <t t-call="stock_batch_deposit.route_report_style"/>
+                    <div class="page o_route_report">
+                        <t t-call="stock_batch_deposit.route_report_header" document_label="'Shipment'"/>
+                        <div class="title">DOCUMENT REGISTER</div>
+                        <div class="rule"/>
+                        <table class="gap">
+                            <t t-call="stock_batch_deposit.register_cols"/>
+                            <tr><td>DOCUMENT#</td><td>TIME</td><td>TYPE</td><td>TERMS</td><td>REF.</td><td>POD/DS</td><td class="r">AMOUNT</td></tr>
+                            <tr><td style="padding-top: 1em;"/><td style="padding-top: 1em;" t-out="values['check_out']"/><td style="padding-top: 1em;">CHECK-OUT</td></tr>
+                        </table>
+                        <table t-foreach="values['blocks']" t-as="block" class="gap keep">
+                            <t t-call="stock_batch_deposit.register_cols"/>
+                            <tr><td colspan="7" class="u"><t t-out="block[0].ref"/> <t t-out="block[0].name"/></td></tr>
+                            <tr t-foreach="block[1]" t-as="line">
+                                <td t-out="line[0]"/>
+                                <td t-out="line[1]"/>
+                                <td t-out="line[2]"/>
+                                <td t-out="line[3]"/>
+                                <td t-out="line[4]"/>
+                                <td/>
+                                <td class="r" t-out="'%.2f' % line[5]"/>
+                            </tr>
+                        </table>
+                        <table class="gap">
+                            <t t-call="stock_batch_deposit.register_cols"/>
+                            <tr><td/><td t-out="values['check_in']"/><td>CHECK-IN</td></tr>
+                        </table>
+                        <table class="keep" style="margin-top: 3em;">
+                            <colgroup><col style="width: 32%;"/><col style="width: 22%;"/><col/></colgroup>
+                            <tr><td>TOTAL DOCUMENTS</td></tr>
+                            <tr t-foreach="[('POD/DSD TOTAL', 'deliveries'), ('CHARGE', 'charge'), ('CASH', 'cash'), ('CASHIER CHECK/CHECK', 'check'), ('MONEY ORDER', 'money_order')]" t-as="count">
+                                <td/><td style="overflow: visible;" t-out="count[0]"/><td t-out="values['counts'][count[1]]"/>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_deposit" model="ir.actions.report">
+        <field name="name">Deposit Report</field>
+        <field name="model">stock.picking.batch</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">stock_batch_deposit.report_deposit</field>
+        <field name="print_report_name">'Deposit Report - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_route_report"/>
+        <field name="binding_model_id" ref="stock.model_stock_picking_batch"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[Command.link(ref('account.group_account_invoice'))]"/>
+    </record>
+
+    <record id="action_report_document_register" model="ir.actions.report">
+        <field name="name">Document Register</field>
+        <field name="model">stock.picking.batch</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">stock_batch_deposit.report_document_register</field>
+        <field name="print_report_name">'Document Register - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_route_report"/>
+        <field name="binding_model_id" ref="stock.model_stock_picking_batch"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[Command.link(ref('account.group_account_invoice'))]"/>
+    </record>
+</odoo>
