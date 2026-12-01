@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Two drivers in Buffalo, NY, three batch transfers over two days. Day 1: Hertel Quick Mart
+         does not pay. Day 2: Hertel pays its day 1 invoice and the new one with one check, 50.00
+         short; Ray turns in 20.00 less cash than registered and the funds checker counts 5.00 less
+         than calculated; Red Brick Deli gets a credit note for 2 damaged cases; the invoice of
+         Seneca Quick Stop is voided and issued again. Village Square Market and Ridge Road Mini
+         Mart are on 30-day terms and do not pay on delivery. Times are UTC: 08:00 in Buffalo in winter. -->
+    <record id="demo_partner_elm" model="res.partner">
+        <field name="name">Elm Leaf Deli</field>
+        <field name="is_company" eval="True"/>
+        <field name="ref">C1001</field>
+        <field name="street">960 Elmwood Ave</field>
+        <field name="city">Buffalo</field>
+        <field name="zip">14222</field>
+        <field name="state_id" ref="base.state_us_27"/>
+        <field name="country_id" ref="base.us"/>
+    </record>
+    <record id="demo_partner_hertel" model="res.partner">
+        <field name="name">Hertel Quick Mart</field>
+        <field name="is_company" eval="True"/>
+        <field name="ref">C1002</field>
+        <field name="street">1200 Hertel Ave</field>
+        <field name="city">Buffalo</field>
+        <field name="zip">14216</field>
+        <field name="state_id" ref="base.state_us_27"/>
+        <field name="country_id" ref="base.us"/>
+    </record>
+    <record id="demo_partner_village" model="res.partner">
+        <field name="name">Village Square Market</field>
+        <field name="is_company" eval="True"/>
+        <field name="ref">C1004</field>
+        <field name="street">2800 Delaware Ave</field>
+        <field name="city">Kenmore</field>
+        <field name="zip">14217</field>
+        <field name="state_id" ref="base.state_us_27"/>
+        <field name="country_id" ref="base.us"/>
+        <field name="property_payment_term_id" ref="account.account_payment_term_30days"/>
+    </record>
+    <record id="demo_partner_redbrick" model="res.partner">
+        <field name="name">Red Brick Deli</field>
+        <field name="is_company" eval="True"/>
+        <field name="ref">C1008</field>
+        <field name="street">2200 Seneca St</field>
+        <field name="city">Buffalo</field>
+        <field name="zip">14210</field>
+        <field name="state_id" ref="base.state_us_27"/>
+        <field name="country_id" ref="base.us"/>
+    </record>
+    <record id="demo_partner_seneca" model="res.partner">
+        <field name="name">Seneca Quick Stop</field>
+        <field name="is_company" eval="True"/>
+        <field name="ref">C1009</field>
+        <field name="street">2700 Seneca St</field>
+        <field name="city">West Seneca</field>
+        <field name="zip">14224</field>
+        <field name="state_id" ref="base.state_us_27"/>
+        <field name="country_id" ref="base.us"/>
+    </record>
+    <record id="demo_partner_ridge" model="res.partner">
+        <field name="name">Ridge Road Mini Mart</field>
+        <field name="is_company" eval="True"/>
+        <field name="ref">C1010</field>
+        <field name="street">700 Ridge Rd</field>
+        <field name="city">Lackawanna</field>
+        <field name="zip">14218</field>
+        <field name="state_id" ref="base.state_us_27"/>
+        <field name="country_id" ref="base.us"/>
+        <field name="property_payment_term_id" ref="account.account_payment_term_30days"/>
+    </record>
+    <record id="demo_product_cola" model="product.product">
+        <field name="name">Cola 12 oz Can 24 Pack</field>
+        <field name="default_code">DEMO-COLA-24</field>
+        <field name="type">consu</field>
+        <field name="list_price">15.99</field>
+        <field name="invoice_policy">delivery</field>
+        <field name="taxes_id" eval="[Command.clear()]"/>
+    </record>
+    <record id="demo_product_soda" model="product.product">
+        <field name="name">Lemon-Lime Soda 2 L Bottle 8 Pack</field>
+        <field name="default_code">DEMO-LIME-2L8</field>
+        <field name="type">consu</field>
+        <field name="list_price">18.75</field>
+        <field name="invoice_policy">delivery</field>
+        <field name="taxes_id" eval="[Command.clear()]"/>
+    </record>
+    <record id="demo_product_water" model="product.product">
+        <field name="name">Spring Water 16.9 oz Bottle 24 Pack</field>
+        <field name="default_code">DEMO-WATER-24</field>
+        <field name="type">consu</field>
+        <field name="list_price">9.25</field>
+        <field name="invoice_policy">delivery</field>
+        <field name="taxes_id" eval="[Command.clear()]"/>
+    </record>
+    <record id="demo_user_ray" model="res.users">
+        <field name="name">Ray Kowalski</field>
+        <field name="login">ray.demo</field>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user')), Command.link(ref('stock.group_stock_user'))]"/>
+    </record>
+    <record id="demo_user_nina" model="res.users">
+        <field name="name">Nina Patel</field>
+        <field name="login">nina.demo</field>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user')), Command.link(ref('stock.group_stock_user'))]"/>
+    </record>
+    <record id="demo_journal_cash" model="account.journal">
+        <field name="name">Driver Cash</field>
+        <field name="type">cash</field>
+        <field name="code">DCSH</field>
+    </record>
+    <record id="demo_vehicle_1" model="fleet.vehicle">
+        <field name="model_id" ref="stock_fleet.model_volvo_fm"/>
+        <field name="license_plate">BUF-101</field>
+    </record>
+    <record id="demo_vehicle_2" model="fleet.vehicle">
+        <field name="model_id" ref="stock_fleet.model_ford_transit"/>
+        <field name="license_plate">BUF-102</field>
+    </record>
+    <!-- Route 1, ray, 2 day(s) ago -->
+    <record id="demo_order_1_1" model="sale.order">
+        <field name="partner_id" ref="demo_partner_elm"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_cola'), 'product_uom_qty': 10}),
+            Command.create({'product_id': ref('demo_product_water'), 'product_uom_qty': 4}),
+        ]"/>
+    </record>
+    <record id="demo_order_1_2" model="sale.order">
+        <field name="partner_id" ref="demo_partner_hertel"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_cola'), 'product_uom_qty': 6}),
+            Command.create({'product_id': ref('demo_product_soda'), 'product_uom_qty': 3}),
+        ]"/>
+    </record>
+    <record id="demo_order_1_3" model="sale.order">
+        <field name="partner_id" ref="demo_partner_village"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_water'), 'product_uom_qty': 8}),
+            Command.create({'product_id': ref('demo_product_soda'), 'product_uom_qty': 4}),
+        ]"/>
+    </record>
+    <function model="sale.order" name="action_confirm" eval="[[ref('demo_order_1_1'), ref('demo_order_1_2'), ref('demo_order_1_3')]]"/>
+    <record id="demo_batch_1" model="stock.picking.batch">
+        <field name="description">Route 1</field>
+        <field name="user_id" ref="demo_user_ray"/>
+        <field name="vehicle_id" ref="demo_vehicle_1"/>
+        <field name="picking_type_id" ref="stock.picking_type_out"/>
+        <field name="picking_ids" model="sale.order" eval="[Command.set(obj([ref('demo_order_1_1'), ref('demo_order_1_2'), ref('demo_order_1_3')]).picking_ids.ids)]"/>
+    </record>
+    <function model="stock.picking.batch" name="action_confirm" eval="[[ref('demo_batch_1')]]"/>
+    <function model="stock.move" name="write">
+        <value model="sale.order" eval="obj([ref('demo_order_1_1'), ref('demo_order_1_2'), ref('demo_order_1_3')]).picking_ids.move_ids.ids"/>
+        <value eval="{'picked': True}"/>
+    </function>
+    <!-- 10 cases ordered, 8 delivered -->
+    <function model="stock.move" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_1_1')).order_line[:1].move_ids.ids"/>
+        <value eval="{'quantity': 8}"/>
+    </function>
+    <function model="stock.picking.batch" name="action_done">
+        <value eval="[ref('demo_batch_1')]"/>
+        <value name="context" model="stock.picking.batch" eval="{'skip_backorder': True, 'picking_ids_not_to_backorder': obj(ref('demo_batch_1')).picking_ids.ids}"/>
+    </function>
+    <function model="stock.picking" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_1_1')).picking_ids.ids"/>
+        <value eval="{'date_done': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=2) + timedelta(minutes=105)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="stock.picking" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_1_2')).picking_ids.ids"/>
+        <value eval="{'date_done': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=2) + timedelta(minutes=225)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="stock.picking" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_1_3')).picking_ids.ids"/>
+        <value eval="{'date_done': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=2) + timedelta(minutes=345)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="stock.picking.batch" name="write">
+        <value eval="[ref('demo_batch_1')]"/>
+        <value eval="{'scheduled_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=2) + timedelta(minutes=0)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="sale.order" name="_create_invoices" eval="[[ref('demo_order_1_1'), ref('demo_order_1_2'), ref('demo_order_1_3')]]"/>
+    <function model="account.move" name="write">
+        <value model="sale.order" eval="obj([ref('demo_order_1_1'), ref('demo_order_1_2'), ref('demo_order_1_3')]).invoice_ids.filtered(lambda move: move.state == 'draft').ids"/>
+        <value eval="{'invoice_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=2) + timedelta(minutes=0)).strftime('%Y-%m-%d')}"/>
+    </function>
+    <function model="account.move" name="action_post">
+        <value model="sale.order" eval="obj([ref('demo_order_1_1'), ref('demo_order_1_2'), ref('demo_order_1_3')]).invoice_ids.filtered(lambda move: move.state == 'draft').ids"/>
+    </function>
+    <!-- Route 1, ray, 1 day(s) ago -->
+    <record id="demo_order_2_1" model="sale.order">
+        <field name="partner_id" ref="demo_partner_elm"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_soda'), 'product_uom_qty': 5}),
+            Command.create({'product_id': ref('demo_product_water'), 'product_uom_qty': 6}),
+        ]"/>
+    </record>
+    <record id="demo_order_2_2" model="sale.order">
+        <field name="partner_id" ref="demo_partner_hertel"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_cola'), 'product_uom_qty': 5}),
+            Command.create({'product_id': ref('demo_product_water'), 'product_uom_qty': 3}),
+        ]"/>
+    </record>
+    <record id="demo_order_2_3" model="sale.order">
+        <field name="partner_id" ref="demo_partner_village"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_cola'), 'product_uom_qty': 7}),
+        ]"/>
+    </record>
+    <function model="sale.order" name="action_confirm" eval="[[ref('demo_order_2_1'), ref('demo_order_2_2'), ref('demo_order_2_3')]]"/>
+    <record id="demo_batch_2" model="stock.picking.batch">
+        <field name="description">Route 1</field>
+        <field name="user_id" ref="demo_user_ray"/>
+        <field name="vehicle_id" ref="demo_vehicle_1"/>
+        <field name="picking_type_id" ref="stock.picking_type_out"/>
+        <field name="picking_ids" model="sale.order" eval="[Command.set(obj([ref('demo_order_2_1'), ref('demo_order_2_2'), ref('demo_order_2_3')]).picking_ids.ids)]"/>
+    </record>
+    <function model="stock.picking.batch" name="action_confirm" eval="[[ref('demo_batch_2')]]"/>
+    <function model="stock.move" name="write">
+        <value model="sale.order" eval="obj([ref('demo_order_2_1'), ref('demo_order_2_2'), ref('demo_order_2_3')]).picking_ids.move_ids.ids"/>
+        <value eval="{'picked': True}"/>
+    </function>
+    <function model="stock.picking.batch" name="action_done">
+        <value eval="[ref('demo_batch_2')]"/>
+        <value name="context" model="stock.picking.batch" eval="{'skip_backorder': True, 'picking_ids_not_to_backorder': obj(ref('demo_batch_2')).picking_ids.ids}"/>
+    </function>
+    <function model="stock.picking" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_2_1')).picking_ids.ids"/>
+        <value eval="{'date_done': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=105)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="stock.picking" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_2_2')).picking_ids.ids"/>
+        <value eval="{'date_done': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=225)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="stock.picking" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_2_3')).picking_ids.ids"/>
+        <value eval="{'date_done': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=345)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="stock.picking.batch" name="write">
+        <value eval="[ref('demo_batch_2')]"/>
+        <value eval="{'scheduled_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="sale.order" name="_create_invoices" eval="[[ref('demo_order_2_1'), ref('demo_order_2_2'), ref('demo_order_2_3')]]"/>
+    <function model="account.move" name="write">
+        <value model="sale.order" eval="obj([ref('demo_order_2_1'), ref('demo_order_2_2'), ref('demo_order_2_3')]).invoice_ids.filtered(lambda move: move.state == 'draft').ids"/>
+        <value eval="{'invoice_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d')}"/>
+    </function>
+    <function model="account.move" name="action_post">
+        <value model="sale.order" eval="obj([ref('demo_order_2_1'), ref('demo_order_2_2'), ref('demo_order_2_3')]).invoice_ids.filtered(lambda move: move.state == 'draft').ids"/>
+    </function>
+    <!-- Route 2, nina, 1 day(s) ago -->
+    <record id="demo_order_3_1" model="sale.order">
+        <field name="partner_id" ref="demo_partner_redbrick"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_cola'), 'product_uom_qty': 6}),
+        ]"/>
+    </record>
+    <record id="demo_order_3_2" model="sale.order">
+        <field name="partner_id" ref="demo_partner_seneca"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_water'), 'product_uom_qty': 5}),
+            Command.create({'product_id': ref('demo_product_soda'), 'product_uom_qty': 2}),
+        ]"/>
+    </record>
+    <record id="demo_order_3_3" model="sale.order">
+        <field name="partner_id" ref="demo_partner_ridge"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_cola'), 'product_uom_qty': 4}),
+            Command.create({'product_id': ref('demo_product_water'), 'product_uom_qty': 4}),
+        ]"/>
+    </record>
+    <function model="sale.order" name="action_confirm" eval="[[ref('demo_order_3_1'), ref('demo_order_3_2'), ref('demo_order_3_3')]]"/>
+    <record id="demo_batch_3" model="stock.picking.batch">
+        <field name="description">Route 2</field>
+        <field name="user_id" ref="demo_user_nina"/>
+        <field name="vehicle_id" ref="demo_vehicle_2"/>
+        <field name="picking_type_id" ref="stock.picking_type_out"/>
+        <field name="picking_ids" model="sale.order" eval="[Command.set(obj([ref('demo_order_3_1'), ref('demo_order_3_2'), ref('demo_order_3_3')]).picking_ids.ids)]"/>
+    </record>
+    <function model="stock.picking.batch" name="action_confirm" eval="[[ref('demo_batch_3')]]"/>
+    <function model="stock.move" name="write">
+        <value model="sale.order" eval="obj([ref('demo_order_3_1'), ref('demo_order_3_2'), ref('demo_order_3_3')]).picking_ids.move_ids.ids"/>
+        <value eval="{'picked': True}"/>
+    </function>
+    <function model="stock.picking.batch" name="action_done">
+        <value eval="[ref('demo_batch_3')]"/>
+        <value name="context" model="stock.picking.batch" eval="{'skip_backorder': True, 'picking_ids_not_to_backorder': obj(ref('demo_batch_3')).picking_ids.ids}"/>
+    </function>
+    <function model="stock.picking" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_3_1')).picking_ids.ids"/>
+        <value eval="{'date_done': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=105)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="stock.picking" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_3_2')).picking_ids.ids"/>
+        <value eval="{'date_done': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=225)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="stock.picking" name="write">
+        <value model="sale.order" eval="obj(ref('demo_order_3_3')).picking_ids.ids"/>
+        <value eval="{'date_done': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=345)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="stock.picking.batch" name="write">
+        <value eval="[ref('demo_batch_3')]"/>
+        <value eval="{'scheduled_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d %H:%M:%S')}"/>
+    </function>
+    <function model="sale.order" name="_create_invoices" eval="[[ref('demo_order_3_1'), ref('demo_order_3_2'), ref('demo_order_3_3')]]"/>
+    <function model="account.move" name="write">
+        <value model="sale.order" eval="obj([ref('demo_order_3_1'), ref('demo_order_3_2'), ref('demo_order_3_3')]).invoice_ids.filtered(lambda move: move.state == 'draft').ids"/>
+        <value eval="{'invoice_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d')}"/>
+    </function>
+    <function model="account.move" name="action_post">
+        <value model="sale.order" eval="obj([ref('demo_order_3_1'), ref('demo_order_3_2'), ref('demo_order_3_3')]).invoice_ids.filtered(lambda move: move.state == 'draft').ids"/>
+    </function>
+    <!-- Seneca Quick Stop: invoice voided and issued again -->
+    <function model="account.move" name="button_draft">
+        <value model="sale.order" eval="obj([ref('demo_order_3_2')]).invoice_ids.ids"/>
+    </function>
+    <function model="account.move" name="button_cancel">
+        <value model="sale.order" eval="obj([ref('demo_order_3_2')]).invoice_ids.ids"/>
+    </function>
+    <function model="sale.order" name="_create_invoices" eval="[[ref('demo_order_3_2')]]"/>
+    <function model="account.move" name="write">
+        <value model="sale.order" eval="obj([ref('demo_order_3_1'), ref('demo_order_3_2'), ref('demo_order_3_3')]).invoice_ids.filtered(lambda move: move.state == 'draft').ids"/>
+        <value eval="{'invoice_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d')}"/>
+    </function>
+    <function model="account.move" name="action_post">
+        <value model="sale.order" eval="obj([ref('demo_order_3_1'), ref('demo_order_3_2'), ref('demo_order_3_3')]).invoice_ids.filtered(lambda move: move.state == 'draft').ids"/>
+    </function>
+    <!-- Red Brick Deli: 2 damaged cases returned -->
+    <function model="account.move" name="_reverse_moves">
+        <value model="sale.order" eval="obj([ref('demo_order_3_1')]).invoice_ids.ids"/>
+        <value eval="[{'invoice_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d'), 'ref': 'Damaged cases returned'}]"/>
+    </function>
+    <function model="account.move.line" name="write">
+        <value model="sale.order" eval="obj([ref('demo_order_3_1')]).invoice_ids.filtered(lambda move: move.move_type == 'out_refund').invoice_line_ids.ids"/>
+        <value eval="{'quantity': 2}"/>
+    </function>
+    <function model="account.move" name="action_post">
+        <value model="sale.order" eval="obj([ref('demo_order_3_1')]).invoice_ids.filtered(lambda move: move.move_type == 'out_refund').ids"/>
+    </function>
+    <!-- Payments the drivers collected; force_payment_move: also post a journal entry when the
+         Accounting app is installed, so payments reconcile with the invoices -->
+    <function model="account.payment.register" name="_create_payments">
+        <value model="account.payment.register" eval="obj().with_context(
+            active_model='account.move', active_ids=obj().env['sale.order'].browse([ref('demo_order_1_1')]).invoice_ids.filtered(lambda move: move.state == 'posted').ids,
+        ).create({
+            'journal_id': obj().env['account.journal'].search([('type', '=', 'bank'), ('company_id', '=', ref('base.main_company'))], limit=1).id,
+            'payment_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=2) + timedelta(minutes=0)).strftime('%Y-%m-%d'),
+            'group_payment': True,
+            'picking_batch_id': ref('demo_batch_1'),
+            'collection_type': 'money_order',
+        }).ids"/>
+        <value name="context" eval="{'force_payment_move': True}"/>
+    </function>
+    <function model="account.payment.register" name="_create_payments">
+        <value model="account.payment.register" eval="obj().with_context(
+            active_model='account.move', active_ids=obj().env['sale.order'].browse([ref('demo_order_2_1')]).invoice_ids.filtered(lambda move: move.state == 'posted').ids,
+        ).create({
+            'journal_id': ref('demo_journal_cash'),
+            'payment_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d'),
+            'group_payment': True,
+            'picking_batch_id': ref('demo_batch_2'),
+            'collection_type': 'cash',
+        }).ids"/>
+        <value name="context" eval="{'force_payment_move': True}"/>
+    </function>
+    <!-- Hertel Quick Mart: one check for the day 1 and day 2 invoices, 50.00 short -->
+    <function model="account.payment.register" name="_create_payments">
+        <value model="account.payment.register" eval="obj().with_context(
+            active_model='account.move', active_ids=obj().env['sale.order'].browse([ref('demo_order_1_2'), ref('demo_order_2_2')]).invoice_ids.filtered(lambda move: move.state == 'posted').ids,
+        ).create({
+            'journal_id': obj().env['account.journal'].search([('type', '=', 'bank'), ('company_id', '=', ref('base.main_company'))], limit=1).id,
+            'payment_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d'),
+            'group_payment': True,
+            'picking_batch_id': ref('demo_batch_2'),
+            'collection_type': 'check',
+            'collection_number': '1042',
+            'amount': sum(obj().env['sale.order'].browse([ref('demo_order_1_2'), ref('demo_order_2_2')]).invoice_ids.mapped('amount_residual')) - 50,
+            'payment_difference_handling': 'open',
+        }).ids"/>
+        <value name="context" eval="{'force_payment_move': True}"/>
+    </function>
+    <function model="account.payment.register" name="_create_payments">
+        <value model="account.payment.register" eval="obj().with_context(
+            active_model='account.move', active_ids=obj().env['sale.order'].browse([ref('demo_order_3_1')]).invoice_ids.filtered(lambda move: move.state == 'posted').ids,
+        ).create({
+            'journal_id': obj().env['account.journal'].search([('type', '=', 'bank'), ('company_id', '=', ref('base.main_company'))], limit=1).id,
+            'payment_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d'),
+            'group_payment': True,
+            'picking_batch_id': ref('demo_batch_3'),
+            'collection_type': 'check',
+            'collection_number': '2210',
+        }).ids"/>
+        <value name="context" eval="{'force_payment_move': True}"/>
+    </function>
+    <function model="account.payment.register" name="_create_payments">
+        <value model="account.payment.register" eval="obj().with_context(
+            active_model='account.move', active_ids=obj().env['sale.order'].browse([ref('demo_order_3_2')]).invoice_ids.filtered(lambda move: move.state == 'posted').ids,
+        ).create({
+            'journal_id': ref('demo_journal_cash'),
+            'payment_date': (DateTime.today().replace(hour=13, minute=0, second=0, microsecond=0) - timedelta(days=1) + timedelta(minutes=0)).strftime('%Y-%m-%d'),
+            'group_payment': True,
+            'picking_batch_id': ref('demo_batch_3'),
+            'collection_type': 'cash',
+        }).ids"/>
+        <value name="context" eval="{'force_payment_move': True}"/>
+    </function>
+    <!-- Cash and deposit counted by the funds checker -->
+    <function model="stock.picking.batch" name="write">
+        <value eval="[ref('demo_batch_1')]"/>
+        <value model="stock.picking.batch" eval="[{'bills_collected': cash // 1 - 0, 'coins_collected': round(cash % 1, 2)} for cash in obj(ref('demo_batch_1')).mapped('cash_payments_registered')][0]"/>
+    </function>
+    <function model="stock.picking.batch" name="write">
+        <value eval="[ref('demo_batch_1')]"/>
+        <value model="stock.picking.batch" eval="{'actual_deposit': obj(ref('demo_batch_1')).calculated_deposit - 0}"/>
+    </function>
+    <function model="stock.picking.batch" name="write">
+        <value eval="[ref('demo_batch_2')]"/>
+        <value model="stock.picking.batch" eval="[{'bills_collected': cash // 1 - 20, 'coins_collected': round(cash % 1, 2)} for cash in obj(ref('demo_batch_2')).mapped('cash_payments_registered')][0]"/>
+    </function>
+    <function model="stock.picking.batch" name="write">
+        <value eval="[ref('demo_batch_2')]"/>
+        <value model="stock.picking.batch" eval="{'actual_deposit': obj(ref('demo_batch_2')).calculated_deposit - 5}"/>
+    </function>
+    <function model="stock.picking.batch" name="write">
+        <value eval="[ref('demo_batch_3')]"/>
+        <value model="stock.picking.batch" eval="[{'bills_collected': cash // 1 - 0, 'coins_collected': round(cash % 1, 2)} for cash in obj(ref('demo_batch_3')).mapped('cash_payments_registered')][0]"/>
+    </function>
+    <function model="stock.picking.batch" name="write">
+        <value eval="[ref('demo_batch_3')]"/>
+        <value model="stock.picking.batch" eval="{'actual_deposit': obj(ref('demo_batch_3')).calculated_deposit - 0}"/>
+    </function>
+</odoo>

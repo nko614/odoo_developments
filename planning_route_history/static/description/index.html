@@ -1,0 +1,71 @@
+<section class="container">
+  <div class="row">
+    <div class="col-12 text-center">
+      <h2>Route History: Planned vs Actual GPS Routes</h2>
+      <p class="lead">Keeps the positions of the Field Service Live Map and compares the planned route of each driver with the route driven, per day.</p>
+      <img src="banner.png" alt="Route History" class="img-fluid" style="max-width:560px"/>
+    </div>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <h3>What it does</h3>
+  <p>The standard Live Map shows where a driver or technician is now. It keeps only the last position and clears it after a day. This module keeps the positions and builds one route per resource and per day.</p>
+  <ul>
+    <li><b>Position history.</b> Every position the Live Map receives is also stored in a history, at most one per user every 5 minutes. The standard cleanup does not touch the history.</li>
+    <li><b>Planned route.</b> The shifts of the day with a customer, in time order, from the start location (the employee's work address, or the company address) and back.</li>
+    <li><b>Actual route.</b> The logged positions of the day, in order.</li>
+    <li><b>Stops.</b> Per customer: planned time, arrival and departure from the positions (first and last position within 200 m of the customer), time spent, the times the driver started and completed the shift, and a status: Completed, Remaining, Missed or Failed.</li>
+    <li><b>Distances and deviations.</b> Planned and actual distance, the largest distance from the planned route, and the number of times the driver was more than 500 m off the planned route for more than 10 minutes.</li>
+    <li><b>Map.</b> The planned route as a dashed line, the driven route as a solid line, and the parts off the route in red, on the standard map view with the numbered stops.</li>
+    <li><b>Reporting.</b> Planning &gt; Maps &gt; Route History, with list, map, pivot and graph views and export.</li>
+  </ul>
+</section>
+
+<section class="container mt-5">
+  <h3>How it works</h3>
+  <ol>
+    <li>In Planning settings, turn on <i>Geolocation</i> (Field Service).</li>
+    <li>Plan shifts with a customer for your drivers, as usual in Planning. Customers need a geolocated address.</li>
+    <li>Drivers open their shifts in the Odoo app or a browser and start and complete them. While a shift runs, their position goes to the Live Map and to the history.</li>
+    <li>Every hour, a scheduled action builds or updates the routes of today and yesterday, and closes the routes of days that are over. Stops not completed on a closed day become Missed (the driver never came within 200 m) or Failed (the driver was there but did not complete the shift). The <i>Update</i> button on a route does the same at once.</li>
+    <li>Open Planning &gt; Maps &gt; Route History, pick a route and click <i>Map</i>.</li>
+  </ol>
+  <div class="row mt-3">
+    <div class="col-12 mb-4"><img src="screenshot_route_list.png" alt="Route History list" class="img-fluid border"/></div>
+    <div class="col-12 mb-4"><img src="screenshot_route_form.png" alt="Route with stops" class="img-fluid border"/></div>
+    <div class="col-12 mb-4"><img src="screenshot_route_map.png" alt="Planned and driven route on the map" class="img-fluid border"/></div>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <h3>Road routes with Mapbox (optional)</h3>
+  <p>Without a Mapbox token, routes are straight lines between the stops and between the positions. The route form and the Planning settings say so.</p>
+  <p>With a token in Settings &gt; General Settings &gt; Integrations &gt; Mapbox, the planned route follows the roads (Mapbox Directions), with the planned drive time per stop, and the driven route is matched to the roads (Mapbox Map Matching). Mapbox is called again only for new positions or when the stops change. The requests count on your Mapbox account: about 10 to 20 per route per day.</p>
+  <div class="row mt-3">
+    <div class="col-12 mb-4"><img src="screenshot_settings.png" alt="Note in Planning settings" class="img-fluid border"/></div>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <h3>Requirements</h3>
+  <ul>
+    <li>Odoo 20 Enterprise with Planning and Field Service (module <i>planning_field_service</i>, an Odoo Enterprise app).</li>
+    <li>A Mapbox token is optional.</li>
+  </ul>
+</section>
+
+<section class="container mt-5">
+  <h3>Limits</h3>
+  <ul>
+    <li>Positions are logged at most every 5 minutes, so arrival and departure times are accurate to about 5 minutes.</li>
+    <li>Positions are sent only while the Odoo app or the browser tab stays open during the shift. A phone that locks the screen or closes the app stops sending positions.</li>
+    <li>Phones send their location only over HTTPS. The Odoo server must be reached on an HTTPS address.</li>
+    <li>Only shifts with a customer are stops. Shifts in draft are ignored.</li>
+  </ul>
+</section>
+
+<section class="container mt-5 mb-5">
+  <h3>Support</h3>
+  <p>Questions and bug reports: nko@odoo.com.</p>
+</section>
