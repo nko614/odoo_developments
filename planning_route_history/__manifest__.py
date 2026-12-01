@@ -1,6 +1,6 @@
 {
     'name': "Route History: Planned vs Actual GPS Routes",
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Human Resources/Planning',
     'summary': "Keep the positions of the Field Service Live Map and compare planned and driven routes per day",
     'description': """
@@ -37,6 +37,6 @@ straight lines.
     'website': "https://github.com/nko614/odoo_developments",
     'support': "nko@odoo.com",
     'license': 'OPL-1',
-    'price': 1299.0,
+    'price': 0.0,
     'currency': 'USD',
 }

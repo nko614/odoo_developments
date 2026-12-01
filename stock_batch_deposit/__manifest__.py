@@ -1,6 +1,6 @@
 {
     'name': "Driver Deposit Report for Batch Transfers",
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Supply Chain/Inventory',
     'summary': "Payments collected by drivers on batch transfers, deposit variance, deposit report and document register",
     'description': """
@@ -29,6 +29,6 @@ and the deposit variance, and two printed reports: Deposit Report and Document R
     'website': "https://github.com/nko614/odoo_developments",
     'support': "nko@odoo.com",
     'license': 'OPL-1',
-    'price': 249.0,
+    'price': 0.0,
     'currency': 'USD',
 }
