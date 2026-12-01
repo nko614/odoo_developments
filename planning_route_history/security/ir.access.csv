@@ -1,7 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_planning_route_manager,Route: planning administrator,planning.route,planning.group_planning_manager,crud,
-access_planning_route_stop_manager,Route stop: planning administrator,planning.route.stop,planning.group_planning_manager,crud,
-access_planning_route_point_manager,Position history: planning administrator,planning.route.point,planning.group_planning_manager,crud,
-planning_route_company,Route: multi-company,planning.route,,crud,"[('company_id', 'in', company_ids)]"
-planning_route_stop_company,Route stop: multi-company,planning.route.stop,,crud,"[('company_id', 'in', company_ids)]"
-planning_route_point_company,Position history: multi-company,planning.route.point,,crud,"[('company_id', 'in', company_ids + [False])]"
