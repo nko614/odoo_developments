@@ -1,0 +1,52 @@
+<section class="container">
+  <div class="row">
+    <div class="col-12 text-center">
+      <h2>Bookkeeping Tools for MCP and Odoo AI</h2>
+      <p class="lead">Tools for an MCP client such as Claude, connected to Odoo through Odoo's MCP server, to review bank transactions, enter bills and invoices, register payments, send reminders and read financial reports.</p>
+      <img src="banner.png" alt="Bookkeeping Tools for MCP" class="img-fluid" style="max-width:720px"/>
+    </div>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <h3>How it works</h3>
+  <p>Odoo 20 Enterprise includes an MCP server (module AI MCP Server). Out of the box its tools search and read records. This module adds server actions marked <i>Available in MCP</i> that run Odoo's own accounting flows: the bank reconciliation screen's matching, the Register Payment wizard, the Send flow for invoices, the payment link wizard and the follow-up reminders. Write tools are marked as write tools, so the MCP client asks the user before running them. Every tool runs with the access rights of the user who connected the client.</p>
+  <p>The module also adds four AI skills that describe each workflow step by step, and a Bookkeeper agent that uses them inside Odoo.</p>
+
+  <h3>Tools</h3>
+  <table class="table table-sm">
+    <thead><tr><th>Tool</th><th>Type</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>bookkeeping_guide</td><td>Read</td><td>Returns the bookkeeping rules and workflows for the client.</td></tr>
+      <tr><td>bookkeeping_financial_report</td><td>Read</td><td>Profit and Loss, Balance Sheet, Cash Flow Statement, Aged Receivable, Aged Payable for a period.</td></tr>
+      <tr><td>bookkeeping_bank_transactions</td><td>Read</td><td>Bank transactions that are not reconciled.</td></tr>
+      <tr><td>bookkeeping_bank_match_candidates</td><td>Read</td><td>Open invoices, bills and payments that match a bank transaction.</td></tr>
+      <tr><td>bookkeeping_bank_match</td><td>Write</td><td>Reconciles a bank transaction with invoices, bills or payments.</td></tr>
+      <tr><td>bookkeeping_bank_categorize</td><td>Write</td><td>Sets the partner and books a bank transaction on an account.</td></tr>
+      <tr><td>bookkeeping_create_bank_rule</td><td>Write</td><td>Creates a reconciliation model for transactions whose label contains a text.</td></tr>
+      <tr><td>bookkeeping_bank_reconcile</td><td>Write</td><td>Runs the automatic matching, or applies a reconciliation model to transactions.</td></tr>
+      <tr><td>bookkeeping_import_bank_transactions</td><td>Write</td><td>Creates bank transactions from rows.</td></tr>
+      <tr><td>bookkeeping_create_invoice</td><td>Write</td><td>Creates a draft customer invoice, vendor bill or credit note.</td></tr>
+      <tr><td>bookkeeping_post</td><td>Write</td><td>Posts draft invoices and bills.</td></tr>
+      <tr><td>bookkeeping_register_payment</td><td>Write</td><td>Registers a payment with the Register Payment wizard.</td></tr>
+      <tr><td>bookkeeping_send_invoices</td><td>Write</td><td>Sends invoices by email through the Send flow.</td></tr>
+      <tr><td>bookkeeping_attach_file</td><td>Write</td><td>Attaches a receipt or bill file to a journal entry or expense.</td></tr>
+      <tr><td>bookkeeping_payment_link</td><td>Read</td><td>Returns the online payment link of an invoice or quotation.</td></tr>
+      <tr><td>bookkeeping_send_followups</td><td>Write</td><td>Sends payment reminders with the follow-up levels.</td></tr>
+    </tbody>
+  </table>
+  <p>With the Sales app, the module <i>Bookkeeping Tools for MCP and Odoo AI - Sales</i> installs automatically and adds tools to create, send and confirm quotations.</p>
+  <p>Payroll figures can be read with Odoo's standard search tool on payslips; the Financial Reports skill explains how.</p>
+
+  <h3>Setup</h3>
+  <ol>
+    <li>Install this module. It installs AI MCP Server and the Accounting modules it needs.</li>
+    <li>In Settings, Integrations, MCP OAuth, check that your MCP client is allowed (Claude is allowed by default).</li>
+    <li>In the MCP client, add a connector with the URL of your database followed by <code>/mcp</code>, for example <code>https://example.odoo.com/mcp</code>, and sign in with the Odoo user the client should act as.</li>
+    <li>Ask the client to review the bank transactions, enter a bill or send reminders. It reads the workflow with bookkeeping_guide first.</li>
+  </ol>
+  <p>To hide a tool from MCP clients, open it under Settings, Technical, Server Actions and clear <i>Available in MCP</i>. Updating the module sets it back.</p>
+
+  <h3>Requirements</h3>
+  <p>Odoo 20 Enterprise with the AI MCP Server and Accounting modules. The tools follow the access rights of the connected user: bank tools need the Accounting Basic or Accountant rights, invoice tools the Invoicing rights.</p>
+</section>

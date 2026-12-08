@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_skill_bookkeeping_quotes" model="ai.skill">
+        <field name="name">Quotes and Estimates</field>
+        <field name="description">Create quotations (estimates), send them, share a payment link and turn them into invoices.</field>
+        <field name="instructions"><![CDATA[
+1. Find the customer and products with the standard search tool (res.partner, product.product).
+2. Create the quotation with bookkeeping_create_quotation. Show the lines and total and ask the
+   user to confirm before sending.
+3. Send it with bookkeeping_send_quotation. For a deposit or full payment online, give the link
+   from bookkeeping_payment_link (res_model sale.order).
+4. When the customer accepts, confirm it with bookkeeping_confirm_order. Set create_invoice when
+   the user wants to invoice now, then post and send the invoice with bookkeeping_post and
+   bookkeeping_send_invoices after the user confirms.
+]]></field>
+        <field name="tool_ids" eval="[(6, 0, [
+            ref('ir_actions_server_bookkeeping_create_quotation'),
+            ref('ir_actions_server_bookkeeping_send_quotation'),
+            ref('ir_actions_server_bookkeeping_confirm_order'),
+            ref('mcp_bookkeeping.ir_actions_server_bookkeeping_payment_link'),
+            ref('mcp_bookkeeping.ir_actions_server_bookkeeping_post'),
+            ref('mcp_bookkeeping.ir_actions_server_bookkeeping_send_invoices'),
+        ])]"/>
+    </record>
+
+    <record id="mcp_bookkeeping.ai_agent_bookkeeper" model="ai.agent">
+        <field name="skill_ids" eval="[(4, ref('ai_skill_bookkeeping_quotes'))]"/>
+    </record>
+</odoo>

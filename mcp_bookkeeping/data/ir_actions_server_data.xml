@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ir_actions_server_bookkeeping_guide" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Workflow Guide</field>
+        <field name="ai_tool_name">bookkeeping_guide</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="is_readonly" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice'), ref('account.group_account_readonly')])]"/>
+        <field name="ai_tool_description">Returns the bookkeeping rules and the step-by-step workflows (bank review, bills and invoices, payment reminders, reports, quotes when Sales is installed) that the other bookkeeping_* tools are meant to be used with. Call it once before the first bookkeeping task of a conversation and follow the workflow that matches the request.</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_guide()</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_financial_report" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Financial Report</field>
+        <field name="ai_tool_name">bookkeeping_financial_report</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="is_readonly" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_readonly')])]"/>
+        <field name="ai_tool_description">Computes an Odoo accounting report for the user's current company and returns its lines with the values of each column, as shown in Accounting > Reporting. profit_and_loss and cash_flow cover date_from to date_to. balance_sheet, aged_receivable and aged_payable are at date_to (date_from is ignored). Set unfold_all to list the accounts (or partners and documents for aged reports) under each line. Values are numbers in the company currency.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "report": {"type": "string", "enum": ["profit_and_loss", "balance_sheet", "cash_flow", "aged_receivable", "aged_payable"]},
+        "date_from": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "First day of the period, YYYY-MM-DD. Needed for profit_and_loss and cash_flow."},
+        "date_to": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Last day of the period or report date, YYYY-MM-DD."},
+        "unfold_all": {"type": "boolean", "description": "Show the detail lines under each report line."}
+    },
+    "required": ["report", "date_to"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_financial_report(report, date_to, date_from=date_from, unfold_all=unfold_all)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_bank_transactions" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: List Unreconciled Bank Transactions</field>
+        <field name="ai_tool_name">bookkeeping_bank_transactions</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="is_readonly" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_readonly'), ref('account.group_account_basic')])]"/>
+        <field name="ai_tool_description">Lists bank, cash and credit card transactions (account.bank.statement.line) that are not reconciled yet, oldest first, with their label, partner, amount and open amount (positive = money in) and current counterpart lines. Returns total_unreconciled and the first transactions. Use the id of a transaction with the other bookkeeping_bank_* tools and its move_id to attach a receipt.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "journal_id": {"type": "integer", "description": "Only this bank journal. Omit for all journals."},
+        "limit": {"type": "integer", "minimum": 1, "description": "Maximum number of transactions to return, 50 by default."}
+    },
+    "required": []
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_bank_transactions(journal_id=journal_id, limit=limit)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_bank_match_candidates" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Find Matches for a Bank Transaction</field>
+        <field name="ai_tool_name">bookkeeping_bank_match_candidates</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="is_readonly" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_readonly'), ref('account.group_account_basic')])]"/>
+        <field name="ai_tool_description">Returns open journal items (invoices, bills, payments, other receivable or payable lines) that the bank reconciliation screen would offer for a bank transaction: items of the transaction's partner (or of partner_id) and items whose open amount equals the transaction amount. amount_residual is positive for amounts to receive and negative for amounts to pay. Pass the chosen move_line_id values to bookkeeping_bank_match.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "statement_line_id": {"type": "integer", "description": "id from bookkeeping_bank_transactions."},
+        "partner_id": {"type": "integer", "description": "Look for items of this partner instead of the transaction's partner."},
+        "limit": {"type": "integer", "minimum": 1, "description": "Maximum number of items, 20 by default."}
+    },
+    "required": ["statement_line_id"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_bank_match_candidates(statement_line_id, partner_id=partner_id, limit=limit)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_bank_match" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Match Bank Transaction</field>
+        <field name="ai_tool_name">bookkeeping_bank_match</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_basic')])]"/>
+        <field name="ai_tool_description">Reconciles a bank transaction with open journal items, the same way as selecting them in the bank reconciliation screen. If the items exceed the transaction, the last one is paid partially. If they are less than the transaction, the difference stays open (open_amount) and can be booked with bookkeeping_bank_categorize. Returns the transaction with is_reconciled and its counterpart lines.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "statement_line_id": {"type": "integer"},
+        "move_line_ids": {"type": "array", "items": {"type": "integer"}, "description": "move_line_id values from bookkeeping_bank_match_candidates."}
+    },
+    "required": ["statement_line_id", "move_line_ids"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_bank_match(statement_line_id, move_line_ids)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_bank_categorize" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Categorize Bank Transaction</field>
+        <field name="ai_tool_name">bookkeeping_bank_categorize</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_basic')])]"/>
+        <field name="ai_tool_description">Sets the partner and/or books the open amount of a bank transaction on an account, as in the bank reconciliation screen. Setting a partner also sets it on the other open transactions of the same journal with the same bank partner name, then runs the automatic matching on them; if this reconciles the transaction, the account is not applied. Booking on an account uses the account's default taxes and may let Odoo create a reconciliation model for similar transactions, as the screen does. Use account.account ids (search them with the standard search tool).</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "statement_line_id": {"type": "integer"},
+        "account_id": {"type": "integer", "description": "Account to book the open amount on."},
+        "partner_id": {"type": "integer", "description": "Partner to set on the transaction."}
+    },
+    "required": ["statement_line_id"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_bank_categorize(statement_line_id, account_id=account_id, partner_id=partner_id)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_create_bank_rule" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Create Bank Rule</field>
+        <field name="ai_tool_name">bookkeeping_create_bank_rule</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_basic')])]"/>
+        <field name="ai_tool_description">Creates a reconciliation model (Accounting > Configuration > Reconciliation Models) for bank transactions whose label contains a text. With account_id, the open amount is booked on that account. With only partner_id, the rule sets that partner on the transaction (partner mapping) so that its invoices or bills can be matched. auto_validate makes Odoo apply the rule without review; otherwise it is offered as a button in the bank reconciliation screen and can be applied with bookkeeping_bank_reconcile.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "name": {"type": "string"},
+        "label_contains": {"type": "string", "description": "Text the transaction label must contain (not case sensitive)."},
+        "account_id": {"type": "integer"},
+        "partner_id": {"type": "integer"},
+        "journal_ids": {"type": "array", "items": {"type": "integer"}, "description": "Bank journals the rule applies to. Omit for all."},
+        "auto_validate": {"type": "boolean"}
+    },
+    "required": ["name", "label_contains"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_create_bank_rule(name, label_contains, account_id=account_id, partner_id=partner_id, journal_ids=journal_ids, auto_validate=auto_validate)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_bank_reconcile" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Reconcile Bank Transactions</field>
+        <field name="ai_tool_name">bookkeeping_bank_reconcile</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_basic')])]"/>
+        <field name="ai_tool_description">Without reconcile_model_id: runs Odoo's automatic matching (partner mapping, matching rules, automatic reconciliation models and invoice matching) on the open bank transactions, optionally limited to a journal or to statement_line_ids. With reconcile_model_id: applies that reconciliation model to the given statement_line_ids, like its button in the bank reconciliation screen. Returns how many were reconciled and the transactions still open.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "journal_id": {"type": "integer"},
+        "statement_line_ids": {"type": "array", "items": {"type": "integer"}},
+        "reconcile_model_id": {"type": "integer", "description": "account.reconcile.model id. Requires statement_line_ids."}
+    },
+    "required": []
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_bank_reconcile(journal_id=journal_id, statement_line_ids=statement_line_ids, reconcile_model_id=reconcile_model_id)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_import_bank_transactions" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Import Bank Transactions</field>
+        <field name="ai_tool_name">bookkeeping_import_bank_transactions</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_basic')])]"/>
+        <field name="ai_tool_description">Creates bank transactions in a bank, cash or credit card journal from rows (for example from a CSV or PDF statement the user provided). The tool does not detect duplicates: check first with the standard search tool on account.bank.statement.line (journal_id, date, amount, payment_ref) that the rows are not already in Odoo. Then run bookkeeping_bank_reconcile.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "journal_id": {"type": "integer"},
+        "transactions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+                    "label": {"type": "string"},
+                    "amount": {"type": "number", "description": "Positive for money in, negative for money out, in the journal currency."},
+                    "partner_name": {"type": "string"},
+                    "reference": {"type": "string"}
+                },
+                "required": ["date", "label", "amount"]
+            }
+        }
+    },
+    "required": ["journal_id", "transactions"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_import_bank_transactions(journal_id, transactions)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_create_invoice" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Create Invoice or Bill</field>
+        <field name="ai_tool_name">bookkeeping_create_invoice</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]"/>
+        <field name="ai_tool_description">Creates a draft customer invoice (out_invoice), customer credit note (out_refund), vendor bill (in_invoice) or vendor refund (in_refund). Line account and taxes default from the product and the partner's fiscal position, as in the form; give account_id when there is no product and tax_ids only to override the defaults. Returns the draft with its totals; post it with bookkeeping_post after the user agrees.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "move_type": {"type": "string", "enum": ["out_invoice", "out_refund", "in_invoice", "in_refund"]},
+        "partner_id": {"type": "integer"},
+        "invoice_date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Invoice or bill date. Omit for a customer invoice to use the posting date."},
+        "reference": {"type": "string", "description": "Vendor bill number or customer reference."},
+        "lines": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "product_id": {"type": "integer"},
+                    "name": {"type": "string", "description": "Line description."},
+                    "quantity": {"type": "number"},
+                    "price_unit": {"type": "number"},
+                    "account_id": {"type": "integer"},
+                    "tax_ids": {"type": "array", "items": {"type": "integer"}, "description": "Replaces the default taxes. Empty list for no tax."}
+                },
+                "required": []
+            }
+        }
+    },
+    "required": ["move_type", "partner_id", "lines"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_create_invoice(move_type, partner_id, lines, invoice_date=invoice_date, reference=reference)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_post" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Post Invoices and Bills</field>
+        <field name="ai_tool_name">bookkeeping_post</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]"/>
+        <field name="ai_tool_description">Posts (confirms) draft invoices, bills, credit notes and journal entries, like the Confirm button. Entries that are not in draft are left as they are. Returns the documents with their number and state.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "move_ids": {"type": "array", "items": {"type": "integer"}}
+    },
+    "required": ["move_ids"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_post(move_ids)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_register_payment" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Register Payment</field>
+        <field name="ai_tool_name">bookkeeping_register_payment</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]"/>
+        <field name="ai_tool_description">Registers a payment for posted invoices or bills with the Register Payment wizard. Defaults: the open amount, today, the first bank journal. Several documents of the same partner are paid with one payment per partner, as the wizard does. The documents become In Payment, and Paid once the payment is matched with its bank transaction in the bank review (or at once if the journal's payment method has an outstanding account). Returns the payments and the documents' payment state.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "move_ids": {"type": "array", "items": {"type": "integer"}},
+        "payment_date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        "amount": {"type": "number", "description": "Partial payment amount. Only for a single document."},
+        "journal_id": {"type": "integer", "description": "Bank or cash journal of the payment."}
+    },
+    "required": ["move_ids"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_register_payment(move_ids, payment_date=payment_date, amount=amount, journal_id=journal_id)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_send_invoices" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Send Invoices by Email</field>
+        <field name="ai_tool_name">bookkeeping_send_invoices</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]"/>
+        <field name="ai_tool_description">Sends posted customer invoices and credit notes by email with the invoice PDF, through the same Send flow as the Send button (default email template, electronic invoice formats of the company). The customer needs an email address. Returns the documents with is_sent.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "move_ids": {"type": "array", "items": {"type": "integer"}}
+    },
+    "required": ["move_ids"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_send_invoices(move_ids)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_attach_file" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Attach File</field>
+        <field name="ai_tool_name">bookkeeping_attach_file</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]"/>
+        <field name="ai_tool_description">Attaches a file (receipt, bill PDF, photo) to a journal entry, invoice, bill or bank transaction (res_model account.move, use the transaction's move_id) or to an expense (hr.expense, when Expenses is installed). The file is posted in the record's chatter.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "res_model": {"type": "string", "enum": ["account.move", "hr.expense"]},
+        "res_id": {"type": "integer"},
+        "filename": {"type": "string", "description": "File name with extension, for example receipt.pdf."},
+        "content_base64": {"type": "string", "description": "File content encoded in base64."}
+    },
+    "required": ["res_model", "res_id", "filename", "content_base64"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_attach_file(res_model, res_id, filename, content_base64)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_payment_link" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Get Payment Link</field>
+        <field name="ai_tool_name">bookkeeping_payment_link</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="is_readonly" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]"/>
+        <field name="ai_tool_description">Returns the online payment link of a posted customer invoice (account.move) or of a quotation or sales order (sale.order, when Sales is installed) for its open amount, as the Generate a Payment Link action does. The customer pays with the payment providers enabled in the database.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "res_model": {"type": "string", "enum": ["account.move", "sale.order"]},
+        "res_id": {"type": "integer"}
+    },
+    "required": ["res_model", "res_id"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_payment_link(res_model, res_id)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_send_followups" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Send Payment Reminders</field>
+        <field name="ai_tool_name">bookkeeping_send_followups</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]"/>
+        <field name="ai_tool_description">Sends payment reminders for overdue customer invoices with the follow-up levels set in Accounting > Configuration > Follow-up Levels (email, SMS, activities, attached invoices), like the follow-up Send action. Without partner_ids it processes every customer whose next reminder is due, as the daily automatic run does. Customers with nothing due at their level are listed in nothing_due; customers without an email or phone needed by the level are skipped and listed.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "partner_ids": {"type": "array", "items": {"type": "integer"}, "description": "Customers to remind. Omit for all customers with a reminder due."}
+    },
+    "required": []
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_send_followups(partner_ids=partner_ids)</field>
+    </record>
+</odoo>

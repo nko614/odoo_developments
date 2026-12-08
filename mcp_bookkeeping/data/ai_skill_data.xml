@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_skill_bookkeeping_bank_review" model="ai.skill">
+        <field name="name">Bank Review</field>
+        <field name="description">Review and categorize bank, cash and credit card transactions, import transactions, create bank rules and reconcile accounts.</field>
+        <field name="instructions"><![CDATA[
+1. If the user gives a statement file or rows, check with the standard search tool on
+   account.bank.statement.line that the rows are not in Odoo yet, show what will be imported,
+   then call bookkeeping_import_bank_transactions.
+2. Run bookkeeping_bank_reconcile without reconcile_model_id first. Odoo's own matching and
+   automatic rules reconcile what they can. Report how many were reconciled.
+3. List what is left with bookkeeping_bank_transactions (by journal if the user named one).
+4. For each transaction, call bookkeeping_bank_match_candidates. Propose one action per line:
+   - an exact match with an invoice, bill or payment (same amount, partner or reference in the
+     label): match it;
+   - no match: book it on an account. Look for how earlier transactions with a similar label
+     were booked (standard search on account.move.line of the bank journal) and propose that
+     account; otherwise propose an expense or income account by name and code.
+   Show the proposals as a table (date, label, amount, proposal, reason) and ask the user to
+   approve, change or skip each line. Never reconcile a line the user did not approve.
+5. Apply the approved lines with bookkeeping_bank_match or bookkeeping_bank_categorize, one
+   call per transaction.
+6. When the same label comes back every month (bank fees, rent, software subscriptions), offer
+   a bank rule with bookkeeping_create_bank_rule. Use auto_validate only if the user asks for it.
+7. End with bookkeeping_bank_transactions to report what is still open, and the bank balance
+   difference if the user asks for a reconciliation of the account.
+
+Rules: amounts on bank transactions are positive for money in. A partial match leaves an open
+amount; say so and ask what to do with it. Do not book differences on an account without asking.
+]]></field>
+        <field name="tool_ids" eval="[(6, 0, [
+            ref('ir_actions_server_bookkeeping_bank_transactions'),
+            ref('ir_actions_server_bookkeeping_bank_match_candidates'),
+            ref('ir_actions_server_bookkeeping_bank_match'),
+            ref('ir_actions_server_bookkeeping_bank_categorize'),
+            ref('ir_actions_server_bookkeeping_create_bank_rule'),
+            ref('ir_actions_server_bookkeeping_bank_reconcile'),
+            ref('ir_actions_server_bookkeeping_import_bank_transactions'),
+            ref('ir_actions_server_bookkeeping_attach_file'),
+        ])]"/>
+    </record>
+
+    <record id="ai_skill_bookkeeping_invoices_bills" model="ai.skill">
+        <field name="name">Invoices and Bills</field>
+        <field name="description">Create, post and send customer invoices, enter vendor bills, attach receipts, register payments and share payment links.</field>
+        <field name="instructions"><![CDATA[
+Customer invoice:
+1. Find the customer and products with the standard search tool (res.partner, product.product).
+   If the customer does not exist, ask before creating it.
+2. Create the draft with bookkeeping_create_invoice (move_type out_invoice). Show the lines,
+   taxes and total and ask the user to confirm.
+3. Post it with bookkeeping_post. If the user wants it sent, call bookkeeping_send_invoices.
+   If the user wants a link the customer can pay online, call bookkeeping_payment_link.
+
+Vendor bill:
+1. Read the bill the user gives (PDF, photo or text): vendor, bill number, bill date, due date,
+   lines, taxes, total.
+2. Search the vendor and earlier bills of that vendor (account.move, move_type in_invoice) to
+   reuse the same expense accounts and taxes.
+3. Create the draft with bookkeeping_create_invoice (move_type in_invoice, reference = bill
+   number) and attach the original file with bookkeeping_attach_file.
+4. Check that the computed total equals the total on the bill. If not, say by how much and fix
+   the lines or taxes before posting.
+5. Post with bookkeeping_post after the user confirms. Register the payment with
+   bookkeeping_register_payment only when the user says it is paid, with the payment date.
+
+Receipts for bank transactions: attach the file to the transaction's move_id with
+bookkeeping_attach_file.
+
+Rules: always create drafts first and post only after the user confirms. Never change a posted
+entry; for a correction, create a credit note (out_refund or in_refund).
+]]></field>
+        <field name="tool_ids" eval="[(6, 0, [
+            ref('ir_actions_server_bookkeeping_create_invoice'),
+            ref('ir_actions_server_bookkeeping_post'),
+            ref('ir_actions_server_bookkeeping_register_payment'),
+            ref('ir_actions_server_bookkeeping_send_invoices'),
+            ref('ir_actions_server_bookkeeping_attach_file'),
+            ref('ir_actions_server_bookkeeping_payment_link'),
+        ])]"/>
+    </record>
+
+    <record id="ai_skill_bookkeeping_reminders" model="ai.skill">
+        <field name="name">Payment Reminders</field>
+        <field name="description">Find overdue customers and send them payment reminders.</field>
+        <field name="instructions"><![CDATA[
+1. Show who is overdue: bookkeeping_financial_report with report aged_receivable at today's
+   date, or a standard search on res.partner with total_overdue > 0 (fields name,
+   total_overdue, followup_status, followup_next_action_date).
+2. Tell the user which customers would get a reminder and ask for confirmation.
+3. Call bookkeeping_send_followups with the confirmed partner_ids, or without partner_ids when
+   the user wants all due reminders sent.
+4. Report who got a reminder, who was skipped for missing contact details and who had nothing
+   due yet. To add a payment link to a specific message, use bookkeeping_payment_link.
+]]></field>
+        <field name="tool_ids" eval="[(6, 0, [
+            ref('ir_actions_server_bookkeeping_financial_report'),
+            ref('ir_actions_server_bookkeeping_send_followups'),
+            ref('ir_actions_server_bookkeeping_payment_link'),
+        ])]"/>
+    </record>
+
+    <record id="ai_skill_bookkeeping_reports" model="ai.skill">
+        <field name="name">Financial Reports and Payroll Lookup</field>
+        <field name="description">Profit and loss, balance sheet, cash flow, aged receivables and payables, and payslip figures.</field>
+        <field name="instructions"><![CDATA[
+1. Use bookkeeping_financial_report for report figures; do not rebuild report totals from
+   journal items. Use exact dates: profit_and_loss and cash_flow need date_from and date_to,
+   balance_sheet and the aged reports only date_to.
+2. Set unfold_all to see the accounts behind a line. For the journal items behind an account,
+   use the standard search or read group tools on account.move.line (parent_state = posted,
+   account_id, date range).
+3. To compare periods, call the report once per period and compute the differences yourself.
+4. Quote the report name and period returned by the tool with the figures.
+
+Payroll: when the Payroll app is installed, read payslips with the standard search and read
+group tools on hr.payslip (fields employee_id, date_from, date_to, state, basic_wage,
+gross_wage, net_wage) and their lines on hr.payslip.line (code, name, total). Only users with
+Payroll access can read them. Payroll is read only through these tools.
+]]></field>
+        <field name="tool_ids" eval="[(6, 0, [ref('ir_actions_server_bookkeeping_financial_report')])]"/>
+    </record>
+</odoo>

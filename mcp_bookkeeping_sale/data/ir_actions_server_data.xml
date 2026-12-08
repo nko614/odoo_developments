@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ir_actions_server_bookkeeping_create_quotation" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Create Quotation</field>
+        <field name="ai_tool_name">bookkeeping_create_quotation</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('sales_team.group_sale_salesman')])]"/>
+        <field name="ai_tool_description">Creates a quotation (estimate) in the Sales app. Prices, descriptions and taxes default from the product, pricelist and fiscal position, as in the form; give price_unit or tax_ids only to override them. Each line needs a product_id. Returns the quotation with its totals.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "partner_id": {"type": "integer"},
+        "validity_date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Expiration date. Omit to use the company default."},
+        "lines": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "product_id": {"type": "integer"},
+                    "name": {"type": "string", "description": "Line description."},
+                    "product_uom_qty": {"type": "number", "description": "Quantity."},
+                    "price_unit": {"type": "number"},
+                    "tax_ids": {"type": "array", "items": {"type": "integer"}, "description": "Replaces the default taxes. Empty list for no tax."}
+                },
+                "required": ["product_id"]
+            }
+        }
+    },
+    "required": ["partner_id", "lines"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_create_quotation(partner_id, lines, validity_date=validity_date)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_send_quotation" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Send Quotation by Email</field>
+        <field name="ai_tool_name">bookkeeping_send_quotation</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('sales_team.group_sale_salesman')])]"/>
+        <field name="ai_tool_description">Sends quotations or sales orders to the customer by email with the PDF, using the same template as the Send by Email button (quotation template for quotations, confirmation template for confirmed orders). A draft quotation becomes Quotation Sent. The customer needs an email address.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "order_ids": {"type": "array", "items": {"type": "integer"}}
+    },
+    "required": ["order_ids"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_send_quotation(order_ids)</field>
+    </record>
+
+    <record id="ir_actions_server_bookkeeping_confirm_order" model="ir.actions.server">
+        <field name="name">Bookkeeping Tool: Confirm Quotation</field>
+        <field name="ai_tool_name">bookkeeping_confirm_order</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="ai.model_ai_tool"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="group_ids" eval="[(6, 0, [ref('sales_team.group_sale_salesman')])]"/>
+        <field name="ai_tool_description">Confirms quotations into sales orders, like the Confirm button. With create_invoice, also creates the draft invoice for what can be invoiced under each product's invoicing policy (ordered or delivered quantities). Post and send the invoice with bookkeeping_post and bookkeeping_send_invoices.</field>
+        <field name="ai_tool_schema">{
+    "type": "object",
+    "properties": {
+        "order_ids": {"type": "array", "items": {"type": "integer"}},
+        "create_invoice": {"type": "boolean"}
+    },
+    "required": ["order_ids"]
+}</field>
+        <field name="code">ai['result'] = record._ai_tool_bookkeeping_confirm_order(order_ids, create_invoice=create_invoice)</field>
+    </record>
+</odoo>
