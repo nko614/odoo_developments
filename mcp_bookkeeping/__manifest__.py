@@ -35,4 +35,6 @@ agent that uses them inside Odoo.
     'maintainer': 'Nicholas Kosinski',
     'website': 'https://github.com/nko614/odoo_developments',
     'license': 'OPL-1',
+    'price': 199.0,
+    'currency': 'USD',
 }

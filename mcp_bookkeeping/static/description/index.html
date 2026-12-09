@@ -2,16 +2,25 @@
   <div class="row">
     <div class="col-12 text-center">
       <h2>Bookkeeping Tools for MCP and Odoo AI</h2>
-      <p class="lead">Tools for an MCP client such as Claude, connected to Odoo through Odoo's MCP server, to review bank transactions, enter bills and invoices, register payments, send reminders and read financial reports.</p>
-      <img src="banner.png" alt="Bookkeeping Tools for MCP" class="img-fluid" style="max-width:720px"/>
+      <p class="lead">Tools for Claude and other MCP clients, connected to Odoo through Odoo's MCP server, to review bank transactions, enter bills and invoices, register payments, send reminders and read financial reports.</p>
+      <img src="banner.png" alt="Bank Matching screen with transactions matched through the tools" class="img-fluid" style="max-width:720px"/>
     </div>
   </div>
 </section>
 
 <section class="container mt-5">
+  <h3>Requirements</h3>
+  <ul>
+    <li>Odoo 20 Enterprise with the Accounting app. The module installs AI MCP Server, Follow-up Management and Payment Providers if they are not installed yet.</li>
+    <li>Odoo.sh or an on-premise installation. Odoo Online does not accept modules from the Odoo Apps Store, so this module cannot be installed there.</li>
+    <li>An MCP client such as Claude (claude.ai, Claude Desktop or Claude Code).</li>
+  </ul>
+
   <h3>How it works</h3>
-  <p>Odoo 20 Enterprise includes an MCP server (module AI MCP Server). Out of the box its tools search and read records. This module adds server actions marked <i>Available in MCP</i> that run Odoo's own accounting flows: the bank reconciliation screen's matching, the Register Payment wizard, the Send flow for invoices, the payment link wizard and the follow-up reminders. Write tools are marked as write tools, so the MCP client asks the user before running them. Every tool runs with the access rights of the user who connected the client.</p>
+  <p>Odoo 20 Enterprise includes an MCP server (module AI MCP Server). Its standard tools search and read records. This module adds server actions marked <i>Available in MCP</i> that run Odoo's own accounting flows: the matching of the Bank Matching screen, the Register Payment wizard, the Send flow for invoices, the payment link wizard and the follow-up reminders.</p>
+  <p>Tools that change data are marked as write tools. Claude asks you to approve a write tool before it runs, unless you allowed that tool for the connector. Read tools are marked read-only. Every tool runs with the access rights of the Odoo user who signed in from the client, so the client can only see and change what that user can.</p>
   <p>The module also adds four AI skills that describe each workflow step by step, and a Bookkeeper agent that uses them inside Odoo.</p>
+  <img src="screenshot_agent.png" alt="Bookkeeper agent with its skills" class="img-fluid border mb-4"/>
 
   <h3>Tools</h3>
   <table class="table table-sm">
@@ -29,24 +38,41 @@
       <tr><td>bookkeeping_create_invoice</td><td>Write</td><td>Creates a draft customer invoice, vendor bill or credit note.</td></tr>
       <tr><td>bookkeeping_post</td><td>Write</td><td>Posts draft invoices and bills.</td></tr>
       <tr><td>bookkeeping_register_payment</td><td>Write</td><td>Registers a payment with the Register Payment wizard.</td></tr>
-      <tr><td>bookkeeping_send_invoices</td><td>Write</td><td>Sends invoices by email through the Send flow.</td></tr>
+      <tr><td>bookkeeping_send_invoices</td><td>Write</td><td>Sends invoices by email through the Send flow, with the invoice PDF attached.</td></tr>
       <tr><td>bookkeeping_attach_file</td><td>Write</td><td>Attaches a receipt or bill file to a journal entry or expense.</td></tr>
       <tr><td>bookkeeping_payment_link</td><td>Read</td><td>Returns the online payment link of an invoice or quotation.</td></tr>
-      <tr><td>bookkeeping_send_followups</td><td>Write</td><td>Sends payment reminders with the follow-up levels.</td></tr>
+      <tr><td>bookkeeping_send_followups</td><td>Write</td><td>Sends payment reminders with the follow-up levels set in Accounting, with the customer statement attached.</td></tr>
     </tbody>
   </table>
   <p>With the Sales app, the module <i>Bookkeeping Tools for MCP and Odoo AI - Sales</i> installs automatically and adds tools to create, send and confirm quotations.</p>
   <p>Payroll figures can be read with Odoo's standard search tool on payslips; the Financial Reports skill explains how.</p>
+  <p>The tools as they appear under Settings, Technical, Server Actions:</p>
+  <img src="screenshot_tools.png" alt="Bookkeeping tools in the server actions list, marked Available in MCP" class="img-fluid border mb-4"/>
 
-  <h3>Setup</h3>
+  <h3>Connect Claude</h3>
   <ol>
-    <li>Install this module. It installs AI MCP Server and the Accounting modules it needs.</li>
-    <li>In Settings, Integrations, MCP OAuth, check that your MCP client is allowed (Claude is allowed by default).</li>
-    <li>In the MCP client, add a connector with the URL of your database followed by <code>/mcp</code>, for example <code>https://example.odoo.com/mcp</code>, and sign in with the Odoo user the client should act as.</li>
-    <li>Ask the client to review the bank transactions, enter a bill or send reminders. It reads the workflow with bookkeeping_guide first.</li>
+    <li>Install this module.</li>
+    <li>In Odoo, go to Settings, Integrations, MCP OAuth and check that Claude is in the list of allowed clients. Claude (claude.ai and Claude Code) is in the list by default.</li>
+    <li>In Claude, go to Customize, Connectors, click Add, then Add custom connector. Enter the URL of your database followed by <code>/mcp</code> (<code>https://&lt;database&gt;/mcp</code>, for example <code>https://erp.example.com/mcp</code>) and click Add.</li>
+    <li>Click Connect and sign in to Odoo with the user Claude should act as, then grant access.</li>
+    <li>Ask Claude to review the bank transactions, enter a bill or send reminders. It reads the workflow with bookkeeping_guide first.</li>
   </ol>
+  <p>For Claude Code, run <code>claude mcp add --transport http odoo https://&lt;database&gt;/mcp</code>, then type <code>/mcp</code> in Claude Code to sign in.</p>
   <p>To hide a tool from MCP clients, open it under Settings, Technical, Server Actions and clear <i>Available in MCP</i>. Updating the module sets it back.</p>
 
-  <h3>Requirements</h3>
-  <p>Odoo 20 Enterprise with the AI MCP Server and Accounting modules. The tools follow the access rights of the connected user: bank tools need the Accounting Basic or Accountant rights, invoice tools the Invoicing rights.</p>
+  <h3>Example: bank review in Claude</h3>
+  <p>A request to Claude Code against a test database. Claude read the workflow, listed the open bank transactions, looked up candidates, matched four transactions with bookkeeping_bank_match and left the others with suggestions. The text below is Claude's output as returned; links were shortened to their text.</p>
+  <img src="screenshot_claude.png" alt="Claude conversation using the bookkeeping tools" class="img-fluid border mb-4"/>
+  <p>The same transactions in the Bank Matching screen afterwards:</p>
+  <img src="screenshot_bank_matching.png" alt="Bank Matching screen with the matched transactions" class="img-fluid border mb-4"/>
+
+  <h3>Invoices and reminders</h3>
+  <p>An invoice created, posted and sent with the tools. The email and the invoice PDF are in the chatter, as when the invoice is sent from the Send button.</p>
+  <img src="screenshot_invoice_sent.png" alt="Invoice with the sent email and PDF in the chatter" class="img-fluid border mb-4"/>
+  <p>A payment reminder sent with bookkeeping_send_followups, with the customer statement attached.</p>
+  <img src="screenshot_reminder.png" alt="Customer with a payment reminder and statement in the chatter" class="img-fluid border mb-4"/>
+  <p>The test database had no outgoing mail server, so the emails in these screenshots show as not delivered. With a mail server configured they are sent as usual.</p>
+
+  <h3>Access rights</h3>
+  <p>The tools follow the access rights of the connected user. Bank tools need the Accounting Basic or Accountant rights; invoice tools need the Invoicing rights.</p>
 </section>
