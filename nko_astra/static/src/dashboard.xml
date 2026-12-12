@@ -1,8 +1,8 @@
 <templates xml:space="preserve">
     <t t-name="nko_astra.Dashboard">
         <t t-set="d" t-value="this.state.data"/>
-        <main class="o_astra o_action">
-            <div class="astra_content">
+        <main class="o_astra o_action o_action_delegate_scroll">
+            <div class="astra_content o_content overflow-y-auto">
                 <header>
                     <img src="/nko_astra/static/description/icon.svg" alt="Astra" width="54"/>
                     <div class="me-auto">

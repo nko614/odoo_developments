@@ -2,8 +2,6 @@
     --aqua: #50ebdd;
     --sub: #a4b4cf;
     --rim: #283550;
-    overflow: auto;
-    display: block;
     color: #f2f6ff;
     font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-variant-numeric: tabular-nums;
@@ -11,6 +9,8 @@
                 radial-gradient(ellipse at 95% 15%, #251c4e99, transparent 45%), #080e1d;
 
     .astra_content {
+        min-height: 0;
+        width: 100%;
         max-width: 1540px;
         margin: auto;
         padding: 26px 3% 20px;
@@ -169,6 +169,8 @@
     }
     @media (max-width: 580px) {
         .astra_content { padding: 15px 10px; }
+        min-height: 0;
+        width: 100%;
         .astra_cards, .astra_grid { gap: 9px; }
         .astra_cards button, section { padding: 14px; }
         .astra_cards span { font-size: 12px; gap: 4px; }
