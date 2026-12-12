@@ -1,0 +1,181 @@
+.o_astra.o_action {
+    --aqua: #50ebdd;
+    --sub: #a4b4cf;
+    --rim: #283550;
+    overflow: auto;
+    display: block;
+    color: #f2f6ff;
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    background: radial-gradient(ellipse at 12% 0%, #10323990, transparent 42%),
+                radial-gradient(ellipse at 95% 15%, #251c4e99, transparent 45%), #080e1d;
+
+    .astra_content {
+        max-width: 1540px;
+        margin: auto;
+        padding: 26px 3% 20px;
+    }
+    button {
+        color: inherit;
+        border: 0;
+        background: none;
+        padding: 0;
+        transition: background .2s, box-shadow .2s;
+        &:focus-visible { outline: 2px solid var(--aqua); }
+        &:disabled { opacity: .65; }
+    }
+    header, .astra_line, .astra_range, .astra_cards span, .astra_balances button, .astra_link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    header { gap: 15px; margin-bottom: 24px; flex-wrap: wrap; }
+    header img { border-radius: 15px; border: 1px solid var(--rim); }
+    h1, h2 { color: inherit; margin: 0; font-weight: 600; }
+    h1 { font-size: 27px; letter-spacing: -.8px; }
+    h2 { font-size: 17px; letter-spacing: -.3px; }
+    .astra_sub, .astra_legend, .astra_line span, footer { color: var(--sub); font-size: 13px; }
+    .astra_range, .astra_refresh {
+        background: #121b31;
+        border: 1px solid var(--rim);
+        border-radius: 12px;
+        padding: 4px;
+        gap: 2px;
+        color: var(--sub);
+    }
+    .astra_refresh { width: 42px; height: 42px; }
+    .astra_range button {
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        &.active { background: var(--aqua); color: #071f2b; }
+    }
+    .astra_grid, .astra_cards {
+        display: grid;
+        gap: 17px;
+        grid-template-columns: 1.95fr minmax(325px, 1fr);
+    }
+    .astra_cards { grid-template-columns: repeat(4,minmax(0, 1fr)); margin-bottom: 17px; }
+    section, .astra_cards button {
+        min-width: 0;
+        background: linear-gradient(120deg, #162039e6, #10192de6 70%);
+        border: 1px solid var(--rim);
+        border-radius: 19px;
+        padding: 21px 24px;
+        box-shadow: 0 12px 32px #03081526;
+    }
+    .astra_cards {
+        button {
+            position: relative;
+            text-align: left;
+            &.active, &:hover {
+                border-color: var(--accent);
+                box-shadow: inset 0 0 40px #4aeeee0e, 0 0 24px #4aeeee0b;
+            }
+        }
+        span { color: #c9d4e7; font-weight: 500; }
+        i, svg { color: var(--accent); }
+        strong {
+            display: block;
+            font-size: clamp(22px, 2.25vw, 36px);
+            letter-spacing: -1px;
+            margin: 8px 0;
+            overflow-wrap: anywhere;
+        }
+        small {
+            display: inline-block;
+            color: var(--aqua);
+            background: #44f7cf14;
+            padding: 3px 8px;
+            border-radius: 7px;
+            &.negative { color: #ff9ca7; background: #ff859314; }
+        }
+        svg {
+            position: absolute;
+            width: 41%;
+            height: 34px;
+            right: 8%;
+            bottom: 16px;
+            filter: drop-shadow(0 3px 6px #88d7ff35);
+        }
+    }
+    .astra_line { justify-content: space-between; }
+    .astra_link { color: var(--aqua); font-size: 13px; gap: 5px; }
+    .astra_link:hover { text-decoration: underline; }
+    .astra_legend {
+        margin: 10px 0 20px;
+        b { display: inline-block; vertical-align: middle; width: 19px; border-top: 2px solid; }
+        b + b { border-top: 2px dashed #9589d4; margin-left: 18px; }
+    }
+    .astra_plot { position: relative; height: 232px; }
+    .astra_margin {
+        background: radial-gradient(ellipse at center, #262455, transparent 65%), #11192f;
+        .astra_line { padding: 7px 0; }
+        .astra_line:last-child { border-top: 1px solid var(--rim); }
+    }
+    .astra_dial {
+        display: grid;
+        place-items: center;
+        width: 178px;
+        aspect-ratio: 1;
+        margin: 12px auto;
+        border-radius: 50%;
+        background: conic-gradient(#58ecf0, #9875ff var(--margin), #303858 var(--margin));
+        box-shadow: 0 0 30px #7c80ff24;
+        outline: 1px dashed #717dbb69;
+        outline-offset: 5px;
+        div {
+            background: radial-gradient(#20294f, #101a30);
+            width: 87%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            text-align: center;
+            display: grid;
+            align-content: center;
+            color: var(--sub);
+        }
+        strong { font-size: 30px; color: white; letter-spacing: -1px; }
+    }
+    .astra_customers, .astra_balances {
+        .astra_line { margin-bottom: 12px; }
+        button {
+            width: 100%;
+            text-align: left;
+            padding: 9px 0;
+            border-top: 1px solid #28355094;
+            &:hover { color: var(--aqua); background: #62f8ff08; }
+            b { margin-left: auto; }
+        }
+    }
+    .astra_customers button {
+        display: grid;
+        grid-template-columns: 22px 32% 1fr 22%;
+        align-items: center;
+        gap: 8px;
+        small { color: var(--sub); }
+        div { height: 6px; border-radius: 5px; background: #23314b; }
+        div div { background: linear-gradient(90deg, #8c83ff, #53e3da); }
+    }
+    .astra_balances {
+        button { padding: 13px 0; }
+        i { color: #a59cff; }
+        button:last-child i, button:last-child b { color: #ffb47f; }
+    }
+    footer { margin-top: 17px; }
+    @media (max-width: 950px) {
+        .astra_grid { grid-template-columns: minmax(0,1fr); }
+        .astra_cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width: 580px) {
+        .astra_content { padding: 15px 10px; }
+        .astra_cards, .astra_grid { gap: 9px; }
+        .astra_cards button, section { padding: 14px; }
+        .astra_cards span { font-size: 12px; gap: 4px; }
+        .astra_cards svg { width: 32%; height: 22px; }
+        .astra_cards strong { font-size: 20px; }
+        .astra_customers button { grid-template-columns: 16px 1fr auto; }
+        .astra_customers button div { display: none; }
+        h1 { font-size: 21px; }
+    }
+}

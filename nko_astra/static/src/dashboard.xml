@@ -1,0 +1,77 @@
+<templates xml:space="preserve">
+    <t t-name="nko_astra.Dashboard">
+        <t t-set="d" t-value="this.state.data"/>
+        <main class="o_astra o_action">
+            <div class="astra_content">
+                <header>
+                    <img src="/nko_astra/static/description/icon.svg" alt="Astra" width="54"/>
+                    <div class="me-auto">
+                        <h1>Sales &amp; finance</h1>
+                        <span class="astra_sub"><t t-out="d.company"/> · <t t-out="d.currency"/> · <t t-out="this.date(d.start)"/> – <t t-out="this.date(d.today)"/></span>
+                    </div>
+                    <div class="astra_range">
+                        <button t-foreach="[7,30,90,365]" t-as="n" t-key="n" t-att-class="{active: n === d.days}"
+                                t-att-disabled="this.state.busy" t-on-click="() => this.load(n)"><t t-out="n"/>D</button>
+                    </div>
+                    <button title="Refresh" class="astra_refresh" t-att-disabled="this.state.busy" t-on-click="() => this.load(d.days)">
+                        <i class="oi" data-icon="refresh"/>
+                    </button>
+                </header>
+                <div class="astra_cards">
+                    <button t-foreach="this.metrics" t-as="m" t-key="m.key" t-attf-style="--accent: {{m.color}}"
+                            t-att-class="{active: m.key === this.state.key}" t-on-click="() => this.state.key = m.key">
+                        <t t-set="v" t-value="d[m.key]"/>
+                        <span><i class="oi" t-att-data-icon="m.icon"/><t t-out="m.name"/></span>
+                        <strong t-att-title="this.exact(v.total)" t-out="this.money(v.total)"/>
+                        <small t-if="v.change !== null" t-att-class="{negative: (v.change lt 0) !== (m.key === 'expenses')}">
+                            <t t-out="v.change > 0 ? '+' : ''"/><t t-out="v.change.toFixed(1)"/>%
+                        </small>
+                        <small t-else="">No comparison</small>
+                        <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                            <polyline t-att-points="v.points" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="astra_grid">
+                    <section>
+                        <t t-set="active" t-value="this.metrics.find(m => m.key === this.state.key)"/>
+                        <div class="astra_line">
+                            <h2 t-out="active.name"/>
+                            <button class="astra_link" t-on-click="() => this.open(active)">View records <i class="oi" data-icon="north_east"/></button>
+                        </div>
+                        <div class="astra_legend">
+                            <b t-attf-style="border-color: {{active.color}}"/> Last <t t-out="d.days"/> days
+                            <b/> Previous <t t-out="d.days"/> days
+                            <span t-if="d.days > 30"> · <t t-out="d.days === 90 ? 3 : 14"/> day intervals</span>
+                        </div>
+                        <div class="astra_plot"><canvas t-ref="this.chart.ref"/></div>
+                    </section>
+                    <section class="astra_margin">
+                        <h2>Net profit margin</h2>
+                        <div class="astra_dial" t-attf-style="--margin: {{d.margin || 0}}%">
+                            <div><strong t-out="d.margin === null ? '—' : d.margin.toFixed(1) + '%'"/><span>of revenue</span></div>
+                        </div>
+                        <div class="astra_line"><span>Orders</span><b t-out="d.count"/></div>
+                        <div class="astra_line"><span>Average order</span><b t-out="d.count ? this.money(d.sales.total / d.count) : '—'"/></div>
+                    </section>
+                    <section class="astra_customers">
+                        <div class="astra_line"><h2>Top customers</h2><span>Confirmed sales</span></div>
+                        <p t-if="!d.customers.length">No confirmed sales in this period.</p>
+                        <button t-foreach="d.customers" t-as="c" t-key="c.id" t-on-click="() => this.open(this.metrics[0], c)">
+                            <small t-out="c_index + 1"/><span class="text-truncate" t-out="c.name"/>
+                            <div><div t-attf-style="width: {{d.customers[0].amount > 0 ? 100 * c.amount / d.customers[0].amount : 0}}%"/></div>
+                            <b t-out="this.money(c.amount)"/>
+                        </button>
+                    </section>
+                    <section class="astra_balances">
+                        <div class="astra_line"><h2>Balances</h2><span>Today</span></div>
+                        <button t-foreach="this.balances" t-as="b" t-key="b.key" t-on-click="() => this.open(b)">
+                            <i class="oi" t-att-data-icon="b.icon"/><span t-out="b.name"/><b t-att-title="this.exact(d[b.key])" t-out="this.money(d[b.key])"/>
+                        </button>
+                    </section>
+                </div>
+                <footer>Sales exclude taxes. Revenue and expenses use posted journal entries. Overdue receivables include past-due credits. Changes compare the preceding period of equal length.</footer>
+            </div>
+        </main>
+    </t>
+</templates>

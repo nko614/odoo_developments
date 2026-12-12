@@ -1,0 +1,9 @@
+<odoo>
+    <record id="action_astra" model="ir.actions.client">
+        <field name="name">Astra</field>
+        <field name="tag">nko_astra.dashboard</field>
+        <field name="path">astra</field>
+    </record>
+    <menuitem id="menu_astra" name="Astra" sequence="4" action="action_astra"
+        groups="account.group_account_manager" web_icon="nko_astra,static/description/icon.svg"/>
+</odoo>

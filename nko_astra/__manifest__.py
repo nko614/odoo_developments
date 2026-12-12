@@ -1,0 +1,16 @@
+{
+    'name': 'Astra',
+    'version': '20.0.1.1.0',
+    'summary': 'Sales and finance dashboard for Odoo Enterprise',
+    'category': 'Accounting/Accounting',
+    'depends': ['sale', 'account_accountant'],
+    'data': ['views/nko_astra_menus.xml'],
+    'assets': {'web.assets_backend': ['nko_astra/static/src/**/*']},
+    'icon': '/nko_astra/static/description/icon.svg',
+    'images': ['static/description/banner.png'],
+    'author': 'Nicholas Kosinski',
+    'license': 'OPL-1',
+    'price': 0.0,
+    'currency': 'USD',
+    'application': True,
+}
