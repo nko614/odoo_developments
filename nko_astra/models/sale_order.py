@@ -14,7 +14,7 @@ class SaleOrder(models.Model):
     @api.readonly
     def get_astra_dashboard(self, days=30):
         if not self.env.user.has_group('account.group_account_manager'):
-            raise AccessError(self.env._("Only accounting managers can open Astra."))
+            raise AccessError(self.env._("Only accounting managers can open Advanced Dashboard."))
         if type(days) is not int or days not in (7, 30, 90, 365):
             raise ValidationError(self.env._("Select a valid reporting period."))
 

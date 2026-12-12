@@ -4,7 +4,7 @@
         <main class="o_astra o_action o_action_delegate_scroll">
             <div class="astra_content o_content overflow-y-auto">
                 <header>
-                    <img src="/nko_astra/static/description/icon.svg" alt="Astra" width="54"/>
+                    <img src="/nko_astra/static/description/icon.svg" alt="Advanced Dashboard" width="54"/>
                     <div class="me-auto">
                         <h1>Sales &amp; finance</h1>
                         <span class="astra_sub"><t t-out="d.company"/> · <t t-out="d.currency"/> · <t t-out="this.date(d.start)"/> – <t t-out="this.date(d.today)"/></span>

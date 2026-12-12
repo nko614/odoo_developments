@@ -1,6 +1,6 @@
 {
-    'name': 'Astra',
-    'version': '20.0.1.2.0',
+    'name': 'Advanced Dashboard',
+    'version': '20.0.1.2.1',
     'summary': 'Sales and finance dashboard for Odoo Enterprise',
     'category': 'Accounting/Accounting',
     'depends': ['sale', 'account_accountant'],
