@@ -181,3 +181,54 @@
         h1 { font-size: 21px; }
     }
 }
+
+.o_astra.o_action .astra_cash {
+    --scenario: #50ebdd;
+    margin-top: 17px;
+    background: radial-gradient(ellipse at top right, #263257, transparent 55%), #101a30;
+    &.shortfall { --scenario: #ff91a1; }
+
+    .astra_grid > div { min-width: 0; }
+    .astra_legend b:first-child { border-color: var(--scenario); }
+    .astra_scenario {
+        padding: 18px;
+        background: #090f2080;
+        border-radius: 15px;
+        border: 1px solid #97b9ff30;
+        .astra_line { margin-bottom: 7px; }
+        label {
+            flex-wrap: wrap;
+            color: #f2f6ff;
+            margin-bottom: 1px;
+            strong {
+                font-size: 15px;
+                color: var(--aqua);
+            }
+        }
+        input {
+            display: block;
+            width: 100%;
+            accent-color: var(--aqua);
+            cursor: pointer;
+        }
+    }
+    .astra_minimum {
+        border-top: 1px solid #394461;
+        margin: 14px 0 10px;
+        padding-top: 14px;
+        color: var(--sub);
+        strong {
+            display: block;
+            color: var(--scenario);
+            font-size: clamp(22px, 2vw, 32px);
+            letter-spacing: -.6px;
+            overflow-wrap: anywhere;
+        }
+    }
+    .astra_link { margin-top: 16px; }
+    p {
+        color: var(--sub);
+        font-size: 13px;
+        margin: 15px 0 0;
+    }
+}

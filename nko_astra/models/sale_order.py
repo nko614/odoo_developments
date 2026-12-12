@@ -80,7 +80,23 @@ class SaleOrder(models.Model):
         payable, = lines._read_group(domains['payable'], [], ['amount_residual:sum'])[0]
         receivable, = lines._read_group(ar, [], ['amount_residual:sum'])[0]
         overdue, = lines._read_group(domains['overdue'], [], ['amount_residual:sum'])[0]
+        horizon = ['|', ('date_maturity', '=', False), ('date_maturity', '<', today + timedelta(days=90))]
+        receipts = ar + [('amount_residual', '>', 0)]
+        fixed = open_items + [
+            '|', ('account_type', '=', 'liability_payable'),
+            '&', ('account_type', '=', 'asset_receivable'), ('amount_residual', '<', 0),
+        ]
+
+        def schedule(domain):
+            amounts = [0] * 90
+            for due, amount in lines._read_group(
+                domain + horizon, ['date_maturity:day'], ['amount_residual:sum'],
+            ):
+                amounts[max(0, ((due or today) - today).days)] += amount
+            return amounts
+
         return {
+            'receipts': schedule(receipts), 'fixed': schedule(fixed),
             'company': company.name, 'currency': company.currency_id.name,
             'start': start, 'today': today, 'days': days, 'count': count,
             'series': series, 'domains': domains,

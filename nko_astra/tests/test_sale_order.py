@@ -37,3 +37,16 @@ class TestAstra(AccountTestInvoicingCommon):
             self.assertEqual(data['series']['sales'][index] - baseline['series']['sales'][index], 125)
         for metric in ('profit', 'revenue'):
             self.assertEqual(data['series'][metric][-1] - baseline['series'][metric][-1], 100)
+
+    def test_cash_schedule(self):
+        orders = self.env['sale.order'].with_context(tz='UTC')
+        today = fields.Date.today()
+        before = orders.get_astra_dashboard()
+        for kind, amount in [('out_invoice', 250), ('out_refund', 30), ('in_invoice', 90), ('in_refund', 5)]:
+            self.init_invoice(kind, invoice_date=today - timedelta(days=60), post=True, amounts=[amount], taxes=[])
+        self.init_invoice('out_invoice', invoice_date=today, post=False, amounts=[100])
+        after = orders.get_astra_dashboard()
+        self.assertEqual(len(after['receipts']), 90)
+        self.assertEqual(after['receipts'][0] - before['receipts'][0], 250)
+        self.assertEqual(after['fixed'][0] - before['fixed'][0], -115)
+        self.assertEqual(after['cash'], before['cash'])

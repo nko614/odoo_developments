@@ -5,10 +5,13 @@ import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
+import { CashProjection } from "./cash";
+
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 
 class AstraDashboard extends Component {
     static template = "nko_astra.Dashboard";
+    static components = { CashProjection };
     props = useProps(standardActionServiceProps);
 
     setup() {
@@ -64,8 +67,11 @@ class AstraDashboard extends Component {
         }
     }
 
-    open(item, partner) {
+    open(item, partner, through) {
         const domain = [...this.state.data.domains[item.key]];
+        if (through) {
+            domain.push("|", ["date_maturity", "=", false], ["date_maturity", "<=", through]);
+        }
         if (partner) {
             domain.push(["partner_id", "=", partner.id]);
         }

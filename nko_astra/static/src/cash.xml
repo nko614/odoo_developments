@@ -1,0 +1,44 @@
+<templates xml:space="preserve">
+    <t t-name="nko_astra.CashProjection">
+        <t t-set="f" t-value="this.forecast()"/>
+        <t t-set="date" t-value="this.day(f.low)"/>
+        <section class="astra_cash" t-att-class="{shortfall: f.minimum lt 0}">
+            <div class="astra_grid">
+                <div>
+                    <div class="astra_line">
+                        <h2>Cash stress test</h2>
+                        <span>Next 90 days</span>
+                    </div>
+                    <div class="astra_legend"><b/> With delay <b/> On time</div>
+                    <div class="astra_plot"><canvas t-ref="this.chart.ref"/></div>
+                </div>
+                <div class="astra_scenario">
+                    <label class="astra_line">
+                        Customer payment delay
+                        <strong><t t-out="this.state.delay"/> days</strong>
+                        <input type="range" min="0" max="60" step="1" t-att-value="this.state.delay"
+                               t-on-input="ev => this.state.delay = ev.target.valueAsNumber"/>
+                    </label>
+                    <div class="astra_line"><span>0 days</span><span>60 days</span></div>
+                    <div class="astra_minimum">
+                        Lowest closing balance · <t t-out="date.toFormat('MMM d')"/>
+                        <strong t-out="this.props.exact(f.minimum)"/>
+                    </div>
+                    <div class="astra_line">
+                        <span>Opening balance</span>
+                        <b t-out="this.props.money(this.props.data.cash)"/>
+                    </div>
+                    <div class="astra_line">
+                        <span>First shortfall</span>
+                        <b t-if="f.shortfall >= 0" t-out="this.day(f.shortfall).toFormat('MMM d')"/>
+                        <b t-else="">None</b>
+                    </div>
+                    <button class="astra_link" t-on-click="() => this.props.onOpen(date.toISODate())">
+                        Payables through <t t-out="date.toFormat('MMM d')"/> <i class="oi" data-icon="north_east"/>
+                    </button>
+                </div>
+            </div>
+            <p>Projections start with bank and cash balances. Overdue items are due today. Only customer receipts move with the slider. Supplier payments and credits keep their dates. New sales and other spending are excluded.</p>
+        </section>
+    </t>
+</templates>

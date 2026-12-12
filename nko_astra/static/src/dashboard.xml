@@ -70,6 +70,8 @@
                         </button>
                     </section>
                 </div>
+                <CashProjection data="d" money="this.money" exact="this.exact"
+                                onOpen="date => this.open(this.balances[2], null, date)"/>
                 <footer>Sales exclude taxes. Revenue and expenses use posted journal entries. Overdue receivables include past-due credits. Changes compare the preceding period of equal length.</footer>
             </div>
         </main>
